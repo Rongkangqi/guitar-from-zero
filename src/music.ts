@@ -39,12 +39,22 @@ export const shapes: Record<string, [string, string, string]> = {
   Gm: ['355333', '134111', 'G B♭ D'],
   Dmaj7: ['xx0222', 'xx0111', 'D F♯ A C♯'],
   Amaj7: ['x02120', 'x02130', 'A C♯ E G♯'],
+  'C#': ['x46664', 'x12341', 'C♯ E♯ G♯'],
+  'C#m': ['x46654', 'x13421', 'C♯ E G♯'],
+  Eb: ['xx1343', 'xx1243', 'E♭ G B♭'],
+  Ebm: ['xx1342', 'xx1342', 'E♭ G♭ B♭'],
+  'F#': ['244322', '134211', 'F♯ A♯ C♯'],
+  'F#m': ['244222', '134111', 'F♯ A C♯'],
+  Ab: ['466544', '134211', 'A♭ C E♭'],
+  Abm: ['466444', '134111', 'A♭ C♭ E♭'],
+  Bb: ['x13331', 'x12341', 'B♭ D F'],
+  Bbm: ['x13321', 'x13421', 'B♭ D♭ F'],
 }
 export const chords = Object.keys(shapes)
 export function chordNotes(chord: string): Position[] {
   return [...shapes[chord][0]].flatMap((f, i) => (f === 'x' ? [] : [{ string: 6 - i, fret: +f }]))
 }
-export type Step = { notes: Position[]; label: string; chord?: string; up?: boolean }
+export type Step = { notes: Position[]; label: string; chord?: string; harmony?: string; up?: boolean }
 export type Score = {
   title: string
   bpm: number

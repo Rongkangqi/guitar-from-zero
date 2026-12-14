@@ -21,7 +21,7 @@ test('all chord diagrams contain their stated tones and work in each backing pat
     const [frets, fingers, tones] = shapes[key]
     const expected = tones
       .split(' ')
-      .map((t) => pitchClasses[t[0]] + (t.includes('♯') ? 1 : t.includes('♭') ? -1 : 0))
+      .map((t) => (12 + pitchClasses[t[0]] + (t.includes('♯') ? 1 : t.includes('♭') ? -1 : 0)) % 12)
     assert.deepEqual(new Set(chordNotes(key).map((p) => midiOf(p) % 12)), new Set(expected), key)
     assert.equal(frets.length, 6)
     assert.equal(fingers.length, 6)

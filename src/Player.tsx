@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   Bookmark,
   ChevronLeft,
@@ -345,6 +346,27 @@ export function Player({ music }: { music: Score }) {
     music.bpm,
   ])
   const currentBar = Math.floor(pos / perBar)
+  const [printing, setPrinting] = useState(false)
+  const pageSize = 12
+  const paginated = measures > 24 && !printing && !focus
+  const firstVisible = paginated ? Math.floor(currentBar / pageSize) * pageSize : 0
+  const lastVisible = paginated ? Math.min(firstVisible + pageSize, measures) : measures
+  const visibleBars =
+    focus && !printing ? [currentBar] : bars(lastVisible - firstVisible).map((n) => n + firstVisible)
+  useEffect(() => {
+    const before = () => flushSync(() => setPrinting(true))
+    const after = () => setPrinting(false)
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => {
+      window.removeEventListener('beforeprint', before)
+      window.removeEventListener('afterprint', after)
+    }
+  }, [])
+  function turnPage(bar: number) {
+    if (bar < range[0] || bar > range[1]) setRange([0, measures - 1])
+    jump(bar)
+  }
   function jump(bar: number) {
     stop()
     move(bar * perBar)
@@ -364,12 +386,12 @@ export function Player({ music }: { music: Score }) {
   }, [focus])
   useEffect(() => {
     if (focus || (!playing && !withMic)) return
-    const bar = tab.current?.children[currentBar]
+    const bar = tab.current?.children[currentBar - firstVisible]
     if (!bar) return
     const rect = bar.getBoundingClientRect()
     if (rect.bottom > window.innerHeight - 20 || rect.top < 5)
       bar.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  }, [currentBar, playing, withMic, focus])
+  }, [currentBar, playing, withMic, focus, firstVisible])
   const details =
     active.length === 1
       ? describe(active[0]) + ' · ' + noteName(midiOf(active[0]))
@@ -380,7 +402,7 @@ export function Player({ music }: { music: Score }) {
         <div>
           <h2>{music.title}</h2>
           <small>
-            {beats}/4 拍　{measures} 小节　原速 {music.bpm} BPM
+            {beats}/4 拍　{measures} 小节　建议 {music.bpm} BPM
           </small>
         </div>
         <div className="inline">
@@ -485,11 +507,35 @@ export function Player({ music }: { music: Score }) {
         {loop && (
           <label>
             <input type="checkbox" checked={increase} onChange={(e) => setIncrease(e.target.checked)} /> 每轮
-            +2 至原速 {playing && ' · 第 ' + round + ' 轮'}
+            +2 至建议速度 {playing && ' · 第 ' + round + ' 轮'}
           </label>
         )}
       </div>
       {withMic && <Coach music={music} start={start} end={end} move={move} />}
+      {paginated && (
+        <div className="score-pages inline">
+          <button disabled={withMic || !firstVisible} onClick={() => turnPage(firstVisible - pageSize)}>
+            <ChevronLeft size={15} />
+            上一页
+          </button>
+          <select
+            aria-label="跳转小节"
+            disabled={withMic}
+            value={firstVisible}
+            onChange={(e) => turnPage(+e.target.value)}
+          >
+            {bars(Math.ceil(measures / pageSize)).map((i) => (
+              <option key={i} value={i * pageSize}>
+                第 {i * pageSize + 1}–{Math.min((i + 1) * pageSize, measures)} 小节
+              </option>
+            ))}
+          </select>
+          <button disabled={withMic || lastVisible === measures} onClick={() => turnPage(lastVisible)}>
+            下一页
+            <ChevronRight size={15} />
+          </button>
+        </div>
+      )}
       <div className="readout">
         {focus && (
           <button
@@ -520,7 +566,7 @@ export function Player({ music }: { music: Score }) {
         )}
       </div>
       <div className={'tab-grid ' + (division === 2 ? 'eighth' : '')} ref={tab}>
-        {bars(measures).map((i) => (
+        {visibleBars.map((i) => (
           <div
             key={i}
             className={
@@ -559,13 +605,15 @@ export function Player({ music }: { music: Score }) {
                     }}
                   >
                     <b>
-                      {step.chord
-                        ? step.chord + (step.up ? '↑' : '↓')
-                        : step.label === '.'
-                          ? '休'
-                          : step.label === '-'
-                            ? '—'
-                            : ''}
+                      {step.harmony
+                        ? step.harmony
+                        : step.chord
+                          ? step.chord + (step.up ? '↑' : '↓')
+                          : step.label === '.'
+                            ? '休'
+                            : step.label === '-'
+                              ? '—'
+                              : ''}
                     </b>
                     {bars(6).map((s) => (
                       <span key={s}>
@@ -583,7 +631,7 @@ export function Player({ music }: { music: Score }) {
       <div className="legend">
         {anchor !== null ? '再点一个小节标题，设置循环终点。' : '依次点两个小节标题可圈选循环。'} 顶线为 1
         弦，数字是品位，0 是空弦，— 延音，休为止音。{division === 2 ? '每格半拍，& 是后半拍。' : '每格一拍。'}
-        {music.chords.length > 0 && '↓ 下扫，↑ 上扫。'}
+        {steps.some((s) => s.chord) && '↓ 下扫，↑ 上扫。'}
       </div>
       <div className="fret-link">
         <div className="inline">

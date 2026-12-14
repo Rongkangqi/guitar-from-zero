@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChartNoAxesColumn, ChevronRight, Menu, Search, X } from 'lucide-react'
 import { lessons, stages } from './course.ts'
-import { songs } from './music.ts'
+import { catalog, keywords, tracks } from './library.ts'
+import { Song, Songs } from './LibraryView.tsx'
 import { dayKey, Page, read, save, useSaved } from './common.tsx'
-import { Home, Lesson, Progress, Song, Songs, Stage, StageCards, Theory } from './Home.tsx'
+import { Home, Lesson, Progress, Stage, StageCards, Theory } from './Home.tsx'
 import { Studio, tools } from './Tools.tsx'
 import './style.css'
 import './practice.css'
 import './responsive.css'
+import './library.css'
 
 const links = [
   ['', '首页'],
@@ -20,8 +22,8 @@ const links = [
 const entries = [
   ...tools.map((t) => [t.name, '工具', 'studio/' + t.id, t.sub]),
   ...lessons.map((l) => [l.title, '课程', 'lesson/' + l.id, l.actions.join('') + l.music.title]),
-  ...songs.map((s, i) => [s.title, '曲谱', 'song/' + i, s.hint]),
   ...lessons.map((l) => [l.concept, '乐理', 'theory/' + l.id, l.theory]),
+  ...catalog.map((s) => [s.title + ' · ' + s.artist, '曲谱', 'song/' + s.id, keywords(s)]),
 ]
 function SearchBox({ close }: { close: () => void }) {
   const [term, change] = useState('')
@@ -30,8 +32,16 @@ function SearchBox({ close }: { close: () => void }) {
     ref.current?.showModal()
   }, [])
   const matches = term.trim()
-    ? entries.filter(([name, , , sub]) => (name + sub).toLowerCase().includes(term.trim().toLowerCase()))
-    : entries.slice(0, 6)
+    ? entries
+        .filter(([name, , , sub]) =>
+          term
+            .trim()
+            .toLowerCase()
+            .split(/\s+/)
+            .every((part) => (name + sub).toLowerCase().includes(part)),
+        )
+        .slice(0, 60)
+    : entries.slice(0, 7)
   return (
     <dialog
       ref={ref}
@@ -211,7 +221,7 @@ function App() {
       break
     case 'song':
       section = 'songs'
-      if (songs[id]) page = <Song id={id} />
+      if (tracks.has(id)) page = <Song id={id} />
       break
     case 'theory':
       page = <Theory focus={id} />
@@ -224,7 +234,10 @@ function App() {
       page = <Home done={done} />
   }
   useEffect(() => {
-    const name = document.querySelector('main h1,main .player-title h2')?.textContent
+    const name =
+      area === 'song'
+        ? tracks.get(id)?.title
+        : document.querySelector('main h1,main .player-title h2')?.textContent
     document.title = section && name ? name + ' · 拾弦 GuitarLab' : '拾弦 GuitarLab · 从零开始学吉他'
   }, [route, section])
   return (

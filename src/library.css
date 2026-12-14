@@ -1,0 +1,446 @@
+.daily-link {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 24px;
+  margin: 22px 0;
+  border-radius: 15px;
+  border: 1px solid #544029;
+  background: linear-gradient(102deg, #2a2118, #1b1917 60%, #272016);
+}
+.daily-link > svg,
+.daily-link b,
+.daily-top svg,
+.trainer > div > svg,
+.sources a,
+.daily-bottom a:hover {
+  color: var(--gold);
+}
+.daily-link:hover {
+  border-color: #a8783e;
+}
+.daily-link strong {
+  font-size: 17px;
+}
+.daily-link small {
+  margin-left: 24px;
+  color: #d2c6b8;
+}
+.daily-link > span,
+.daily-top > span {
+  color: #beb9b0;
+  font-size: 14px;
+}
+.daily-link b {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.mini-rounds {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.mini-rounds i {
+  height: 5px;
+  width: 35px;
+  background: #514739;
+  border-radius: 8px;
+}
+.mini-rounds .filled {
+  background: var(--gold);
+}
+.daily-link + .section-title {
+  margin-top: 32px;
+}
+.rounds,
+.daily-bottom {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.rounds > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  background: var(--surface);
+  padding: 15px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.rounds .passed,
+.rounds .passed small {
+  color: #88deb8;
+}
+.rounds .due {
+  border-color: #ae753c;
+  background: #30261b;
+}
+.rounds .due small,
+.rounds .due b {
+  color: var(--gold);
+}
+.rounds b {
+  font-size: 16px;
+}
+.trainer {
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 45%, #2b2520, transparent 72%), #18181a;
+}
+.trainer h2 {
+  font-size: 20px;
+}
+.trainer .spread {
+  justify-content: space-between;
+  text-align: left;
+}
+.trainer > div > svg {
+  margin-bottom: 18px;
+}
+.transition {
+  display: flex;
+  gap: 30px;
+  justify-content: center;
+  align-items: center;
+  margin: 14px auto 24px;
+}
+.transition > div > small {
+  display: block;
+  margin-bottom: 9px;
+}
+.transition > div:first-child > small {
+  color: var(--gold);
+}
+.transition > div:first-child button {
+  background: #36291d;
+  border-color: #b67936;
+}
+.transition button {
+  width: 162px;
+}
+.transition .chord b {
+  font-size: 23px;
+}
+.daily-chords,
+.daily-bottom details {
+  margin-top: 17px;
+}
+summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: #d5d1cc;
+}
+.daily-bottom {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.daily-bottom h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+.daily-bottom a {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 13px 0;
+  border-top: 1px solid var(--border);
+}
+.daily-bottom a svg {
+  margin-left: auto;
+}
+.daily-bottom details p {
+  margin: 4px 0;
+}
+.chord-lines[data-base] {
+  border-top: 1px solid #9d9da2;
+}
+.chord-lines[data-base]:before {
+  content: attr(data-base);
+  position: absolute;
+  left: -12px;
+  top: 1px;
+  font-size: 11px;
+  color: var(--gold);
+}
+.library-controls {
+  margin-bottom: 22px;
+  scroll-margin-top: 18px;
+}
+.library-query {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #19191b;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 13px;
+  color: var(--sub);
+}
+.library-query input[type='search'] {
+  border: none;
+  background: none;
+  padding: 0;
+  flex: 1;
+  color: var(--text);
+  width: 242px;
+}
+.library-select {
+  margin-top: 14px;
+}
+.library-select small {
+  margin-left: auto;
+}
+.library-select select,
+.library-select button {
+  background: #19191b;
+  font-size: 13px;
+  min-height: 35px;
+}
+.library-select button {
+  border: none;
+  background: none;
+  color: var(--sub);
+}
+.album {
+  width: 76px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  flex: none;
+  position: relative;
+  background: linear-gradient(125deg, currentColor, transparent 150%), #141414;
+}
+.album:before {
+  content: '';
+  width: 80px;
+  height: 80px;
+  position: absolute;
+  border-radius: 50%;
+  left: 10px;
+  top: 7px;
+  background:
+    radial-gradient(circle, transparent 0 17%, #141416 18% 24%, transparent 25%),
+    repeating-radial-gradient(transparent 0 1px, #ffffff0b 2px 3px),
+    conic-gradient(#141414, #474548, #181818, #101011, #565359, #161616);
+}
+.album svg {
+  position: absolute !important;
+  left: 26px;
+  top: 23px;
+  color: currentColor !important;
+  transform: scale(0.71);
+}
+.song-list a {
+  min-width: 0;
+}
+.song-list img {
+  flex: none;
+  height: 72px;
+}
+.song-name {
+  min-width: 0;
+}
+.song-name small,
+.song-name strong {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.song-name small:last-child {
+  font-size: 12px;
+  color: #a09da2;
+}
+.sources {
+  margin-top: 26px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.sources p {
+  margin-top: 10px;
+}
+.pagination {
+  margin-top: 25px;
+}
+.score-options {
+  font-size: 14px;
+  color: var(--sub);
+  margin-bottom: 18px;
+}
+.score-options strong {
+  color: var(--text);
+}
+.score-options button {
+  color: var(--text);
+}
+.score-options button[aria-pressed='true'] {
+  color: var(--gold);
+}
+.score-pages {
+  margin-top: 16px;
+  gap: 6px;
+}
+.score-pages button,
+.score-pages select {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.player-title > div:first-child {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 960px) {
+  .daily-link strong,
+  .daily-link small {
+    display: block;
+    margin: 0;
+  }
+  .rounds > div {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .daily-bottom {
+    grid-template-columns: 1fr;
+  }
+  .daily-link {
+    gap: 14px;
+  }
+  .library-query {
+    width: 100%;
+  }
+  .genres {
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .daily-link {
+    gap: 11px;
+    padding: 14px;
+    margin: 14px 0;
+  }
+  .daily-link strong {
+    font-size: 15px;
+  }
+  .daily-link small {
+    font-size: 12px;
+  }
+  .daily-link .mini-rounds,
+  .daily-link > span {
+    display: none;
+  }
+  .daily-link b {
+    margin-left: auto;
+    font-size: 13px;
+    gap: 0;
+  }
+  .daily-link + .section-title {
+    margin-top: 26px;
+  }
+  .daily-top > span {
+    font-size: 12px;
+  }
+  .rounds {
+    gap: 6px;
+    margin: 13px 0;
+  }
+  .rounds > div {
+    padding: 10px 4px;
+    text-align: center;
+  }
+  .rounds b {
+    font-size: 12px;
+  }
+  .rounds small {
+    font-size: 12px;
+  }
+  .trainer .spread {
+    justify-content: center;
+  }
+  .trainer .speed input {
+    font-size: 14px;
+  }
+  .transition {
+    gap: 10px;
+  }
+  .transition button {
+    width: 123px;
+  }
+  .transition > svg {
+    width: 18px;
+  }
+  .trainer .inline button {
+    white-space: normal;
+  }
+  .trainer .inline button:not(.speed button) {
+    padding-inline: 10px;
+  }
+  .genres,
+  .library-select {
+    gap: 5px;
+  }
+  .library-controls button,
+  .library-select select {
+    padding: 6px 8px;
+    font-size: 12px;
+    min-height: 35px;
+  }
+  .library-controls .genres button {
+    flex: 1;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  .library-select small {
+    font-size: 12px;
+  }
+  .album,
+  .song-list img {
+    width: 60px;
+    height: 65px;
+  }
+  .album:before {
+    left: 2px;
+    top: 4px;
+  }
+  .album svg {
+    left: 18px;
+    top: 20px;
+  }
+  .song-head {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .score-options {
+    margin-top: -5px;
+  }
+  .score-pages button,
+  .score-pages select {
+    min-height: 34px;
+    padding: 6px;
+    font-size: 12px;
+    gap: 1px;
+  }
+}
+@media (max-width: 374px) {
+  .transition button {
+    width: 110px;
+  }
+  .transition {
+    gap: 5px;
+  }
+  .trainer {
+    padding: 12px;
+  }
+}
+@media print {
+  .score-options,
+  .sources,
+  .daily-link,
+  .score-pages {
+    display: none;
+  }
+}

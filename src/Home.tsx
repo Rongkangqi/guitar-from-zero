@@ -6,17 +6,16 @@ import {
   Check,
   ChevronRight,
   Headphones,
-  Heart,
-  ListMusic,
   Map,
-  Music2,
   Pause,
   Play,
 } from 'lucide-react'
-import { bars, songs, type Score } from './music.ts'
+import { bars, songs } from './music.ts'
 import { lessons, stages } from './course.ts'
 import { audio, clock, playNotes, ringTime } from './audio.ts'
-import { dayKey, formatTime, pad, Page, Quiz, read, Section, useSaved } from './common.tsx'
+import { dayKey, formatTime, pad, Page, Quiz, read, Section } from './common.tsx'
+import { DailyLink } from './Daily.tsx'
+import { SongList } from './LibraryView.tsx'
 import { ToolLinks } from './Tools.tsx'
 import { Player } from './Player.tsx'
 
@@ -166,12 +165,13 @@ export function Home({ done }: { done: number[] }) {
       </section>
       <div className="wrap home">
         <ToolLinks home />
+        <DailyLink />
         <Section title="学习路径" link="查看全部课程" to="path">
           <span>6 个阶段 · {lessons.length} 节课</span>
         </Section>
         <StageCards done={done} home />
         <Section title="精选曲谱" link="进入曲谱库" to="songs" />
-        <SongList indices={[1, 2, 0, 8]} />
+        <SongList indices={[1346, 1516, 4176, 0]} />
       </div>
     </main>
   )
@@ -269,95 +269,6 @@ export function Lesson({
     </Page>
   )
 }
-function category(music: Score) {
-  if (music.chords.length >= 2) return '扫弦伴奏'
-  return music.steps.some((s) => s.notes.length > 1) || music.hint.includes('分解') ? '指弹' : '单音旋律'
-}
-function SongList({ indices }: { indices: number[] }) {
-  return (
-    <div className="song-list">
-      {indices.map((i) => {
-        const s = songs[i]
-        return (
-          <a key={i} href={'#/song/' + i}>
-            <img alt="" loading="lazy" src={'./images/course' + [5, 0, 2, 1, 4, 3][i % 6] + '.webp'} />
-            <div>
-              <strong>{s.title}</strong>
-              <small>
-                {category(s)}　·　{s.measures} 小节　·　{s.bpm} BPM
-              </small>
-            </div>
-            <Play size={16} />
-          </a>
-        )
-      })}
-    </div>
-  )
-}
-export function Songs() {
-  const [filter, set] = useState('全部')
-  const [search, change] = useState('')
-  const fav = read<number[]>('fav', [])
-  const indices = bars(songs.length).filter(
-    (i) =>
-      songs[i].title.includes(search.trim()) &&
-      (filter === '全部' || filter === category(songs[i]) || (filter === '我的收藏' && fav.includes(i))),
-  )
-  return (
-    <Page
-      title="曲谱库"
-      sub="点击谱上的数字试听，选中小节反复练习。"
-      action={
-        <a className="secondary" href="#/studio/compose">
-          <ListMusic size={17} />
-          制作伴奏
-        </a>
-      }
-    >
-      <div className="spread filters">
-        <div className="inline">
-          {['全部', '单音旋律', '指弹', '扫弦伴奏', '我的收藏'].map((n) => (
-            <button key={n} aria-pressed={filter === n} onClick={() => set(n)}>
-              {n}
-            </button>
-          ))}
-        </div>
-        <input type="search" placeholder="搜索曲名" value={search} onChange={(e) => change(e.target.value)} />
-      </div>
-      <SongList indices={indices} />
-      {!indices.length && (
-        <p>
-          {filter === '我的收藏' && !fav.length
-            ? '打开任意曲谱，点击收藏即可加入这里。'
-            : '未找到匹配曲目，试试其他分类或曲名。'}
-        </p>
-      )}
-    </Page>
-  )
-}
-export function Song({ id }: { id: number }) {
-  const [fav, setFav] = useSaved<number[]>('fav', [])
-  const has = fav.includes(id)
-  return (
-    <main className="wrap page">
-      <div className="spread song-head">
-        <a href="#/songs">
-          <Music2 size={18} />
-          曲谱库 / {category(songs[id])}
-        </a>
-        <button aria-pressed={has} onClick={() => setFav(has ? fav.filter((n) => n !== id) : [...fav, id])}>
-          <Heart size={16} fill={has ? 'currentColor' : 'none'} />
-          {has ? '已收藏' : '收藏'}
-        </button>
-      </div>
-      <Player music={songs[id]} />
-      <a className="next" href={'#/song/' + ((id + 1) % songs.length)}>
-        下一首　{songs[(id + 1) % songs.length].title}
-        <ArrowRight size={17} />
-      </a>
-    </main>
-  )
-}
 export function Theory({ focus }: { focus: number }) {
   const [group, choose] = useState(lessons[focus]?.stage ?? 0)
   return (
@@ -449,6 +360,7 @@ export function Progress({ done }: { done: number[] }) {
           <small>按课程、乐理、工具与谱页的前台活跃时间估算。</small>
         </div>
       </div>
+      <DailyLink />
       <Section title="收藏的曲谱" link="曲谱库" to="songs" />
       {fav.length ? <SongList indices={fav} /> : <p>打开曲谱，点击爱心收藏想练的曲子。</p>}
     </Page>

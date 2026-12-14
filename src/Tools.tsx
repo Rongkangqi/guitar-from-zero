@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { Daily, DailyLink } from './Daily.tsx'
 import {
   AudioLines,
+  CalendarCheck,
   ChevronRight,
   Metronome as TempoIcon,
   Ear as EarIcon,
@@ -585,6 +587,14 @@ export const tools = [
   },
   { id: 'ear', name: '练耳训练', sub: '音程与和弦听辨', icon: EarIcon, color: '#ff927b', view: Ear },
   { id: 'compose', name: '伴奏工坊', sub: '编排和弦与节奏', icon: Music2, color: '#ffcf76', view: Arrange },
+  {
+    id: 'daily',
+    name: '每日和弦训练',
+    sub: '练习和弦转换与打卡',
+    icon: CalendarCheck,
+    color: '#ffba62',
+    view: Daily,
+  },
 ]
 export function ToolLinks({ home = false }: { home?: boolean }) {
   return (
@@ -627,6 +637,7 @@ export function Studio({ id }: { id: string }) {
     )
   return (
     <Page title="练习室" sub="先调准六根弦，再挑一项练习。">
+      <DailyLink />
       <ToolLinks />
       <div className="panel routine">
         <h2>今天练 15 分钟</h2>

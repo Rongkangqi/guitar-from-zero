@@ -127,17 +127,21 @@ export function Speed({
 }
 export function Chord({ name }: { name: string }) {
   const [frets, fingers, tones] = shapes[name]
+  const start =
+    Math.max(...[...frets].map((n) => Number(n) || 0)) > 5
+      ? Math.min(...[...frets].map(Number).filter((n) => n > 0)) - 1
+      : 0
   return (
     <button className="chord" onClick={() => playNotes(chordNotes(name))} title={'试听 ' + name}>
       <b>
         {name}
         <Volume2 size={14} />
       </b>
-      <span className="chord-lines">
+      <span className="chord-lines" data-base={start ? start + 1 : undefined}>
         {[...frets].map((f, i) => (
           <span key={i}>
             <small>{f === 'x' ? '×' : f === '0' ? '○' : ''}</small>
-            {+f > 0 && <i style={{ top: (+f - 0.5) * 20 + '%' }}>{fingers[i]}</i>}
+            {+f > 0 && <i style={{ top: (+f - start - 0.5) * 20 + '%' }}>{fingers[i]}</i>}
           </span>
         ))}
       </span>
