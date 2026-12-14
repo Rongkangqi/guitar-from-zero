@@ -1,0 +1,673 @@
+@media (max-width: 1200px) {
+  .wrap {
+    width: 91%;
+  }
+  .shortcuts a {
+    padding-inline: 15px;
+    gap: 11px;
+  }
+  .shortcuts small {
+    font-size: 12px;
+  }
+  .shortcuts a > div:first-child {
+    width: 42px;
+    height: 42px;
+  }
+  .shortcuts a > svg {
+    display: none;
+  }
+  .stage-grid,
+  .tool-links {
+    gap: 16px;
+  }
+  .stage-info {
+    padding: 17px;
+  }
+  .hero:before {
+    background-position: 44% center;
+  }
+  .hero p {
+    max-width: 390px;
+  }
+  .hero:after {
+    background:
+      linear-gradient(0deg, var(--bg), transparent 32%),
+      linear-gradient(90deg, #0c0c0df5, #0b0b0c99 38%, transparent 75%);
+  }
+}
+@media (max-width: 960px) {
+  header .wrap {
+    gap: 14px;
+    height: 66px;
+  }
+  header nav,
+  .head-right {
+    gap: 15px;
+  }
+  .brand span {
+    display: none;
+  }
+  .hero .wrap {
+    height: 452px;
+  }
+  .hero h1 {
+    font-size: 51px;
+  }
+  .hero p {
+    max-width: 330px;
+  }
+  .hero:before {
+    background-position: 55% center;
+  }
+  .hero-buttons a {
+    min-height: 46px;
+    font-size: 15px;
+    padding-inline: 18px;
+  }
+  .shortcuts a {
+    padding: 0 10px;
+    justify-content: center;
+    gap: 8px;
+  }
+  .shortcuts b {
+    font-size: 15px;
+  }
+  .shortcuts a > div:first-child {
+    height: 36px;
+    width: 36px;
+    border-radius: 10px;
+  }
+  .shortcuts svg {
+    width: 21px;
+  }
+  .preview {
+    padding: 13px;
+    gap: 10px;
+    bottom: 15%;
+  }
+  .excerpt {
+    width: 155px;
+  }
+  .stage-info p {
+    min-height: 50px;
+  }
+  .stage-page {
+    grid-template-columns: 1fr 2fr;
+  }
+  .lesson-grid,
+  .progress-page {
+    grid-template-columns: 1fr;
+  }
+  .tool-links {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .chord-list {
+    gap: 8px;
+  }
+  .chart {
+    justify-content: space-around;
+  }
+}
+@media (max-width: 760px) {
+  .wrap {
+    width: 90%;
+  }
+  header .wrap {
+    height: 62px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand img {
+    width: 31px;
+    margin-right: 7px;
+  }
+  .brand span {
+    display: inline;
+    font-size: 16px;
+  }
+  .menu {
+    display: flex;
+  }
+  .head-right {
+    gap: 8px;
+  }
+  .head-right .menu {
+    padding-right: 0;
+  }
+  .my {
+    font-size: 13px;
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  .my svg {
+    width: 15px;
+  }
+  header nav {
+    display: none;
+  }
+  header nav.open {
+    position: absolute;
+    display: grid;
+    left: 0;
+    top: 100%;
+    width: 100%;
+    height: auto;
+    gap: 0;
+    background: #141416;
+    box-shadow: 0 16px 20px #0006;
+    padding: 6px 5% 12px;
+  }
+  header nav a {
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  header nav a.here:after {
+    display: none;
+  }
+  .hero .wrap {
+    height: 495px;
+    align-items: start;
+    padding-top: 45px;
+  }
+  .hero:before {
+    background-size: auto 92%;
+    background-position: 66% bottom;
+    background-color: #0b0b0b;
+  }
+  .hero:after {
+    background:
+      linear-gradient(to bottom, #080808 0%, #08080855 22%, transparent 75%, var(--bg)),
+      linear-gradient(100deg, #0c0c0dea, #0c0c0c70 57%, #0c0c0c00);
+  }
+  .hero h1 {
+    font-size: clamp(39px, 8.6vw, 54px);
+    margin: 13px 0;
+  }
+  .hero p {
+    max-width: 275px;
+    margin-top: 19px;
+    line-height: 1.75;
+    font-size: 14px;
+    text-shadow: 1px 1px 4px #111;
+  }
+  .hero-buttons {
+    margin-top: 21px;
+    gap: 10px;
+  }
+  .hero-buttons a {
+    font-size: 14px;
+    padding: 0 16px;
+    min-height: 44px;
+    border-radius: 9px;
+    gap: 7px;
+  }
+  .eyebrow {
+    font-size: 10px;
+  }
+  .preview {
+    bottom: 8%;
+    padding: 10px 14px;
+    gap: 13px;
+  }
+  .excerpt {
+    width: 171px;
+  }
+  .preview-play {
+    width: 36px;
+    height: 36px;
+  }
+  .excerpt a {
+    font-size: 13px;
+  }
+  .home {
+    margin-top: 0;
+  }
+  .shortcuts {
+    padding: 15px 0;
+    border-radius: 14px;
+  }
+  .shortcuts small,
+  .section-title span {
+    display: none;
+  }
+  .shortcuts a {
+    flex-direction: column;
+    gap: 6px;
+    padding: 0;
+  }
+  .shortcuts a + a {
+    border: 0;
+  }
+  .shortcuts b {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .shortcuts a > div:first-child {
+    width: 39px;
+    height: 39px;
+  }
+  .section-title {
+    margin: 27px 0 14px;
+  }
+  .section-title h2 {
+    font-size: 21px;
+  }
+  .section-title a {
+    font-size: 13px;
+  }
+  .stage-grid,
+  .song-list,
+  .stage-page,
+  .topics {
+    grid-template-columns: 1fr;
+  }
+  .stage-info p {
+    min-height: 0;
+  }
+  .stage-page img {
+    max-height: 175px;
+  }
+  .song-list a {
+    padding: 12px;
+    gap: 12px;
+  }
+  .song-list small {
+    font-size: 12px;
+  }
+  .song-list img {
+    width: 64px;
+    height: 59px;
+  }
+  .song-list strong {
+    font-size: 16px;
+  }
+  .stage-info h3 {
+    font-size: 18px;
+  }
+  .heading {
+    margin: 15px 0 20px;
+    gap: 16px;
+  }
+  .heading h1 {
+    font-size: 27px;
+  }
+  .heading .primary {
+    white-space: normal;
+  }
+  .page {
+    padding-top: 21px;
+  }
+  .panel {
+    padding: 17px;
+  }
+  .rows {
+    padding: 0 13px;
+  }
+  .rows a {
+    gap: 10px;
+  }
+  .rows strong {
+    font-size: 15px;
+  }
+  .rows i {
+    width: 32px;
+    height: 32px;
+  }
+  .chart small {
+    font-size: 11px;
+  }
+  .tool-links a {
+    flex-direction: column;
+    align-items: start;
+    padding: 16px;
+    gap: 10px;
+  }
+  .tool-links a > svg {
+    display: none;
+  }
+  .tool-links small {
+    font-size: 12px;
+  }
+  .switch-tools {
+    gap: 7px 17px;
+    font-size: 13px;
+  }
+  .inline {
+    gap: 7px;
+  }
+  button,
+  select,
+  input[type='search'] {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+  .dictionary {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+  .legend,
+  .guide p,
+  .record small {
+    font-size: 12px;
+  }
+  .player {
+    padding: 15px;
+  }
+  .player-title h2 {
+    font-size: 20px;
+  }
+  .player-title small {
+    font-size: 12px;
+  }
+  .controls .primary {
+    min-width: 66px;
+  }
+  .controls button {
+    padding-inline: 9px;
+  }
+  .speed {
+    gap: 3px;
+  }
+  .speed button,
+  .controls .speed button {
+    padding-inline: 7px;
+  }
+  .controls button,
+  .speed label {
+    gap: 4px;
+  }
+  .range {
+    gap: 7px;
+  }
+  .reference button {
+    min-width: 26%;
+    font-size: 16px;
+  }
+  .readout {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .readout i {
+    width: 7px;
+    height: 7px;
+  }
+  .chord {
+    width: 123px;
+  }
+  .quiz button {
+    white-space: normal;
+  }
+  .spread .next {
+    margin-top: 8px;
+  }
+  .tab-grid.eighth {
+    grid-template-columns: 1fr;
+  }
+  .measure {
+    padding-inline: 6px;
+  }
+  .staff button b {
+    font-size: 10px;
+    overflow: visible;
+    letter-spacing: -0.07em;
+  }
+  .fret-link .inline {
+    justify-content: space-between;
+  }
+  .staff small {
+    font-size: 11px;
+  }
+  .finish > button {
+    width: 100%;
+  }
+  .filter-input {
+    max-width: 100%;
+  }
+  .metro .speed {
+    gap: 6px;
+  }
+}
+@media (max-width: 520px) {
+  .hero:before {
+    background-size: auto 74%;
+    background-position: 69% 80%;
+  }
+  .hero:after {
+    background:
+      linear-gradient(to bottom, #0b0b0c 10%, #0b0b0cfa 15%, #0b0b0c00 38%, transparent 72%, var(--bg) 95%),
+      linear-gradient(94deg, #0c0c0de0, #0c0c0c80 60%, #0c0c0c11);
+  }
+  .hero .wrap {
+    padding-top: 29px;
+    height: 460px;
+  }
+  .hero h1 {
+    font-size: clamp(38px, 10.65vw, 52px);
+    line-height: 1.25;
+  }
+  .hero p {
+    max-width: 239px;
+    text-wrap: balance;
+  }
+  .hero-buttons .secondary {
+    background: #121212ba;
+  }
+  .preview {
+    bottom: 6%;
+    width: 100%;
+  }
+  .excerpt {
+    flex: 1;
+  }
+  .hero-buttons a {
+    padding-inline: 14px;
+  }
+  .brand span {
+    display: none;
+  }
+  .shortcuts b {
+    font-size: 12px;
+  }
+  .hero-buttons svg {
+    width: 16px;
+  }
+  .panel h2 {
+    font-size: 19px;
+  }
+  .player {
+    margin-inline: -2%;
+    padding: 13px;
+  }
+  .progress-page .panel {
+    padding: 14px;
+  }
+  .filters .inline {
+    gap: 6px;
+  }
+  .filters button {
+    padding-inline: 9px;
+  }
+  .switch-tools {
+    gap: 9px 17px;
+  }
+}
+@media (max-width: 365px) {
+  .wrap {
+    width: 92%;
+  }
+  .hero-buttons a {
+    padding-inline: 11px;
+  }
+  .speed label {
+    font-size: 11px;
+  }
+  .controls {
+    gap: 6px;
+  }
+  .chord {
+    width: 112px;
+  }
+  .chart small {
+    font-size: 10px;
+  }
+  .staff button b {
+    font-size: 9px;
+  }
+}
+@media screen {
+  .page .player.focus {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg);
+    margin: 0;
+    padding: clamp(16px, 3vh, 32px) max(4vw, calc(50% - 515px));
+  }
+  .focus .range,
+  .focus .legend,
+  .focus .measure:not(.now),
+  .focus > p,
+  .focus .guide,
+  .focus .coach p:not(.warning) {
+    display: none;
+  }
+  .focus .tab-grid {
+    display: block;
+  }
+  .focus .controls {
+    padding: 12px 0 0;
+    margin-top: 13px;
+  }
+  .focus .readout button {
+    min-height: 31px;
+    padding: 4px;
+  }
+  .focus .fret-link {
+    margin-top: 14px;
+  }
+  .focus .staff i:not(:empty) {
+    font-size: 17px;
+  }
+  .focus .measure {
+    padding-top: 6px;
+  }
+}
+@media screen and (max-width: 760px), screen and (max-height: 780px) {
+  .focus .controls {
+    gap: 5px;
+  }
+  .focus .controls button,
+  .focus .player-title button {
+    min-height: 32px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .focus .speed {
+    min-height: 32px;
+  }
+  .focus .speed button {
+    min-height: 28px;
+  }
+  .focus .player-title small,
+  .focus .fret-link .inline {
+    display: none;
+  }
+  .focus .readout {
+    margin: 12px 0;
+  }
+  .focus .board .string button {
+    min-height: 31px;
+  }
+  .focus .board-scroll {
+    margin: 10px 0;
+  }
+  .focus .record {
+    padding-top: 10px;
+    margin-top: 8px;
+  }
+  .focus .coach {
+    padding: 12px;
+    margin: 12px 0;
+  }
+}
+@media print {
+  :root {
+    color-scheme: light;
+    --sub: #333;
+    --text: black;
+    --bg: white;
+    --gold: black;
+  }
+  * {
+    background: white !important;
+    box-shadow: none !important;
+    color: black !important;
+  }
+  .wrap {
+    width: 100%;
+  }
+  header,
+  footer.wrap,
+  .heading,
+  .lesson-grid,
+  .controls,
+  .range,
+  .back,
+  .record,
+  .coach,
+  .player-title button,
+  .song-head,
+  .finish,
+  .readout,
+  .fret-link,
+  .next,
+  .finish + .spread,
+  .pair,
+  main:has(.player) > .panel:not(.player) {
+    display: none;
+  }
+  .player {
+    overflow: visible;
+    border: none;
+    margin: 0;
+    padding: 0;
+  }
+  .page {
+    padding: 0;
+  }
+  .measure {
+    break-inside: avoid;
+    opacity: 1 !important;
+    border: 1px solid #aaa !important;
+  }
+  .tab-grid,
+  .tab-grid.eighth {
+    grid-template-columns: 1fr 1fr;
+  }
+  .staff button span:before {
+    border-top: 1px solid #777;
+  }
+  .chord {
+    break-inside: avoid;
+  }
+  .chord-lines {
+    border-color: black;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(20% - 1px),
+      #888 calc(20% - 1px) 20%
+    ) !important;
+    print-color-adjust: exact;
+  }
+  .chord-lines > span {
+    border-right: 1px solid #777;
+  }
+  .chord-lines i {
+    border: 1px solid black;
+  }
+}
