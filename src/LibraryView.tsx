@@ -13,11 +13,12 @@ import {
 } from 'lucide-react'
 import { Page, read, useSaved } from './common.tsx'
 import { Player } from './Player.tsx'
-import { songs } from './music.ts'
-import { arrange, catalog, matchTrack, styleOf, tracks, type Track } from './library.ts'
+import { catalog, matchTrack, styleOf, styles, tracks, type Track } from './library.ts'
+import { edition, localData, type Part, type SongData } from './fingerstyle.ts'
 import { levels } from './training.ts'
 
 const groups = import.meta.glob<Record<string, string>>('./scores/*.json', { import: 'default' })
+const voices = import.meta.glob<Record<string, Part>>('./parts/*.json', { import: 'default' })
 const pageSize = 18
 const colors = ['#e89655', '#578f82', '#8392cd', '#a780af', '#ca7669', '#657fa6', '#b79864']
 const genres = ['全部', '民谣', '流行', '经典', '我的收藏']
@@ -60,7 +61,7 @@ function filterLibrary(options: typeof initial, favorites: number[]) {
   const { genre, style, level, chord, search } = options
   return catalog.filter((s) => {
     if (genre === '我的收藏' ? !favorites.includes(s.id) : genre !== '全部' && s.genre !== genre) return false
-    if (style && styleOf(s) !== style) return false
+    if (style && !styles(s).includes(style)) return false
     if (level && levels[s.level] !== level) return false
     if (chord && !s.chords?.includes(chord)) return false
     return !search.trim() || matchTrack(s, search)
@@ -86,7 +87,7 @@ export function Songs() {
   return (
     <Page
       title="曲谱库"
-      sub={`共 ${catalog.length.toLocaleString('zh-CN')} 份练习谱，选一首听听。`}
+      sub={`${catalog.length.toLocaleString('zh-CN')} 首曲子，打开即可读指弹六线谱，也可以单练旋律。`}
       action={
         <div className="inline">
           <button
@@ -143,7 +144,7 @@ export function Songs() {
             onChange={(e) => apply({ style: e.target.value })}
           >
             <option value="">演奏方式</option>
-            {['单音旋律', '指弹', '扫弦伴奏'].map((v) => (
+            {['指弹', '单音旋律', '分解和弦', '扫弦伴奏'].map((v) => (
               <option key={v}>{v}</option>
             ))}
           </select>
@@ -191,8 +192,9 @@ export function Songs() {
       <details className="sources">
         <summary>曲谱来源与改编说明</summary>
         <p>
-          华语歌曲采用 Music X Lab 的 POP909 节拍与和弦标注，按吉他手型移调并简化。旋律谱选自 David Berger 与
-          Chuck Israels 的 The Public Domain Song Anthology，按六弦吉他音区改编。速度和难度为本站练习建议。
+          华语歌曲取自 Music X Lab 的 POP909 旋律、间奏、节拍与和弦数据。传统曲目选自 David Berger 与 Chuck
+          Israels 的 The Public Domain Song
+          Anthology。指弹练习版由程序简化旋律并编配低音，速度和难度为练习建议。
           <a href="./credits.txt" target="_blank" rel="noreferrer">
             {' '}
             查看来源与许可 ↗
@@ -204,20 +206,23 @@ export function Songs() {
 }
 
 function DownloadedScore({ track }: { track: Track }) {
-  const [tab, show] = useState('')
+  const local = track.id < 1000
+  const [data, show] = useState<SongData | null>(() => (local ? localData(track) : null))
   const [error, fail] = useState(false)
   const [retry, tryAgain] = useState(0)
   const [passage, excerpt] = useState(false)
-  const [picking, pick] = useState(false)
+  const modes = styles(track)
+  const [mode, pick] = useState(modes.includes(lastFilters.style) ? lastFilters.style : '指弹')
   const isPop = track.capo !== undefined
   useEffect(() => {
+    if (local) return
     let active = true
     fail(false)
-    const url = './scores/' + Math.floor(track.id / 100) + '.json'
-    groups[url]()
-      .then((tabs) => {
-        if (!tabs[track.id]) throw Error('没有这首曲谱')
-        if (active) show(tabs[track.id])
+    const name = Math.floor(track.id / 100) + '.json'
+    Promise.all([groups['./scores/' + name](), voices['./parts/' + name]()])
+      .then(([tabs, parts]) => {
+        if (!tabs[track.id] || !parts[track.id]) throw Error('没有这首曲谱')
+        if (active) show({ tab: tabs[track.id], part: parts[track.id] })
       })
       .catch(() => {
         if (active) fail(true)
@@ -225,10 +230,10 @@ function DownloadedScore({ track }: { track: Track }) {
     return () => {
       active = false
     }
-  }, [track.id, retry])
-  const music = useMemo(
-    () => (tab ? arrange(track, tab, passage, picking) : null),
-    [track, tab, passage, picking],
+  }, [track.id, retry, local])
+  const version = useMemo(
+    () => (data ? edition(track, data, mode, passage) : null),
+    [track, data, passage, mode],
   )
   if (error)
     return (
@@ -236,7 +241,7 @@ function DownloadedScore({ track }: { track: Track }) {
         曲谱加载失败，请检查网络。 <button onClick={() => tryAgain((n) => n + 1)}>重试</button>
       </div>
     )
-  if (!music) return <p role="status">正在读取《{track.title}》的谱面…</p>
+  if (!version) return <p role="status">正在读取《{track.title}》的谱面…</p>
   const link = isPop
     ? 'https://github.com/music-x-lab/POP909-Dataset/tree/master/POP909/' +
       String(track.id - 1000).padStart(3, '0')
@@ -248,34 +253,35 @@ function DownloadedScore({ track }: { track: Track }) {
           <strong>{track.artist}</strong>
           {track.alias && ' · ' + track.alias}　{levels[track.level]}
         </div>
-        {isPop && (
-          <div className="inline">
+        <div className="inline">
+          {modes.map((name) => (
+            <button key={name} onClick={() => pick(name)} aria-pressed={mode === name}>
+              {name === '指弹' ? '指弹独奏' : name === '扫弦伴奏' && isPop ? '逐拍下扫' : name}
+            </button>
+          ))}
+          {isPop && (
             <button onClick={() => excerpt(!passage)} aria-pressed={passage}>
               {passage ? '返回全曲' : '练习片段'}
             </button>
-            <button onClick={() => pick(false)} aria-pressed={!picking}>
-              逐拍下扫
-            </button>
-            <button onClick={() => pick(true)} aria-pressed={picking}>
-              分解和弦
-            </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-      <Player key={Number(passage) * 2 + Number(picking)} music={music} />
-      <p className="sources">
-        {isPop
-          ? '按自动和弦标注编配的吉他练习版，省略部分转位与扩展音，节拍和和声可能与录音有差异。'
-          : '取谱面第一声部，省略反复、装饰音与部分短音。'}
-        <a href={link} target="_blank" rel="noreferrer">
-          {' '}
-          {isPop ? 'POP909 和弦数据' : '曲集原谱'} ↗
-        </a>
-        　
-        <a href="./credits.txt" target="_blank" rel="noreferrer">
-          署名与许可 ↗
-        </a>
-      </p>
+      <Player key={Number(passage) + mode} {...version} />
+      {!local && (
+        <p className="sources">
+          {isPop
+            ? '根据旋律、间奏和和弦标注自动编配的练习版。音区、节奏、低音与和声经过简化，可能与录音有差异。'
+            : '根据原谱第一声部和和声记号自动改编，省略反复、装饰音与部分短音。'}
+          <a href={link} target="_blank" rel="noreferrer">
+            {' '}
+            {isPop ? 'POP909 数据' : '曲集原谱'} ↗
+          </a>
+          　
+          <a href="./credits.txt" target="_blank" rel="noreferrer">
+            署名与许可 ↗
+          </a>
+        </p>
+      )}
     </>
   )
 }
@@ -291,14 +297,14 @@ export function Song({ id }: { id: number }) {
     <main className="wrap page">
       <div className="spread song-head">
         <a href="#/songs">
-          <Music2 size={18} /> 曲谱库 / {track.genre} / {styleOf(track)}
+          <Music2 size={18} /> 曲谱库 / {track.genre}
         </a>
         <button aria-pressed={has} onClick={() => setFav(has ? fav.filter((n) => n !== id) : [...fav, id])}>
           <Heart size={16} fill={has ? 'currentColor' : 'none'} />
           {has ? '已收藏' : '收藏'}
         </button>
       </div>
-      {songs[id] ? <Player music={songs[id]} /> : <DownloadedScore track={track} />}
+      <DownloadedScore key={id} track={track} />
       <a className="next" href={'#/song/' + next.id}>
         下一首　{next.title}
         <ArrowRight size={17} />

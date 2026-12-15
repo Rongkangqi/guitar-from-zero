@@ -135,6 +135,42 @@ export function ringTime(steps: Step[], index: number, end: number, seconds: num
   return (next - index) * seconds
 }
 
+// A plucked melody can keep ringing over inner notes. Release a bass note
+// before another bass, a change of harmony or a move out of reach.
+export function fingerNotes(
+  steps: Step[],
+  i: number,
+  end: number,
+  seconds: number,
+  time = audio().currentTime,
+  voice = 'both',
+) {
+  const step = steps[i]
+  return step.notes
+    .filter((n) => voice === 'both' || (voice === 'lead') === (step.melody === n))
+    .map((n) => {
+      const top = step.melody === n
+      const limit = Math.min(end, i + (top ? (step.hold ?? 1) : Math.ceil(1.45 / seconds)))
+      let j = i + 1
+      while (j < limit) {
+        const next = steps[j]
+        if (
+          next.label === '.' ||
+          (!top && next.harmony !== step.harmony) ||
+          next.notes.some(
+            (p) =>
+              p.string === n.string ||
+              (!top && n.string >= 4 && p.string >= 4) ||
+              (p.fret && n.fret && Math.abs(p.fret - n.fret) > 3),
+          )
+        )
+          break
+        j++
+      }
+      return pluck(midiOf(n), time, top ? 0.82 : n.string >= 4 ? 0.48 : 0.36, (j - i) * seconds)
+    })
+}
+
 // Normalized difference, with parabolic interpolation around the first trough.
 export function pitch(input: Float32Array, rate: number) {
   const stride = rate > 64000 ? 4 : 2

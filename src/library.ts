@@ -45,9 +45,15 @@ const featured = [
 export const tracks = new Map<number, Track>([...starters, ...imported].map((t) => [t.id, t]))
 const ordered = [...new Set([...featured, ...tracks.keys()])]
 export const catalog = ordered.flatMap((id) => tracks.get(id) ?? [])
+export function styles(track: Track) {
+  const modes = ['指弹', '单音旋律']
+  if (track.capo !== undefined) modes.push('分解和弦', '扫弦伴奏')
+  else if (track.chords) modes.push('扫弦伴奏')
+  else if ([0, 7, 11].includes(track.id)) modes.push('原版练习')
+  return modes
+}
 export function styleOf(track: Track) {
-  if (track.chords) return '扫弦伴奏'
-  return [0, 7, 11].includes(track.id) ? '指弹' : '单音旋律'
+  return styles(track).join(' / ')
 }
 export function keywords(track: Track) {
   return [track.title, track.artist, track.alias, track.genre, styleOf(track), songs[track.id]?.hint]
@@ -62,7 +68,7 @@ export function matchTrack(track: Track, term: string) {
 
 // Pick a genuine eight-bar passage. Prefer repeated, playable progressions with
 // several chord changes over passages with silence or just a single chord.
-function selectPassage(bars: string[]) {
+export function selectPassage(bars: string[]) {
   const length = Math.min(8, bars.length)
   const repeats = new Map<string, number>()
   const options = bars.slice(0, bars.length - length + 1).map((_, i) => {

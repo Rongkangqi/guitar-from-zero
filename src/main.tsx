@@ -11,6 +11,7 @@ import './style.css'
 import './practice.css'
 import './responsive.css'
 import './library.css'
+import './paper.css'
 
 const links = [
   ['', '首页'],

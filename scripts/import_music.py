@@ -13,6 +13,7 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 import openpyxl
+import mido
 
 ROOT = Path(__file__).resolve().parents[1]
 PITCHES = "C C# D Eb E F F# G Ab A Bb B".split()
@@ -209,6 +210,94 @@ def choose_capo(labels):
     return min(range(8), key=difficulty)
 
 
+def encode_lead(slots):
+    """Keep pitch class, preferring whole phrases in one octave on strings 1-3."""
+    notes = [(i, n) for i, n in enumerate(slots) if isinstance(n, int)]
+    assert notes
+    # Choose octave changes at breaks, avoiding leaps within a melodic phrase.
+    prev = {}
+    trace = []
+    for k, (i, note) in enumerate(notes):
+        costs, parents = {}, {}
+        for p in range(55 + (note - 55) % 12, 72, 12):
+            cost = abs(62 - p) * .09 + max(0, p - 68) * .65
+            if k:
+                j, last = notes[k - 1]
+                gap = (i - j > 6 or "." in slots[j + 1:i])
+                options = [(c + (0.9 if gap else 7) * (p - note != q - last)
+                            + max(0, abs(p - q) - 7) * .48
+                            + max(0, abs(max(p, 64) - max(q, 64)) - 4) * .8, q)
+                           for q, c in prev.items()]
+                extra, parents[p] = min(options)
+                cost += extra
+            costs[p] = cost
+        trace.append(parents)
+        prev = costs
+    pitch = min(prev, key=prev.get)
+    for (i, _), parents in zip(reversed(notes), reversed(trace)):
+        slots[i] = chr(65 + pitch - 55)
+        pitch = parents.get(pitch)
+    return "".join(slots)
+
+
+def pop_lead(raw, times, offset, length, capo):
+    midi = mido.MidiFile(file=BytesIO(raw))
+    tracks = [midi.tracks[0]]
+    for track in midi.tracks[1:]:
+        if track.name not in ("MELODY", "BRIDGE"):
+            continue
+        for msg in track:
+            if msg.type in ("note_on", "note_off"):
+                msg.channel = int(track.name == "BRIDGE")
+        tracks.append(track)
+
+    def slot(sec):
+        i = min(len(times) - 2, max(0, bisect_right(times, sec) - 1))
+        fraction = (sec - times[i]) / (times[i + 1] - times[i])
+        return round((i + offset + fraction) * 4)
+
+    tempo, seconds = 500000, 0
+    active, notes = {}, []
+    for event in mido.merge_tracks(tracks):
+        seconds += mido.tick2second(event.time, midi.ticks_per_beat, tempo)
+        if event.type == "set_tempo":
+            tempo = event.tempo
+        if event.type not in ("note_on", "note_off"):
+            continue
+        key = event.channel, event.note
+        if event.type == "note_on" and event.velocity:
+            active[key] = slot(seconds)
+        elif key in active:
+            a = active.pop(key)
+            b = slot(seconds)
+            if 0 <= a < length and b > a:
+                notes.append((event.channel, a, -b, -event.note))
+    # The lead takes priority. Use the bridge only in instrumental gaps.
+    result = ["."] * length
+    intro = None
+    vocals = None
+    for channel, a, neg_end, neg_note in sorted(notes):
+        if channel == 0 and intro is None:
+            intro = a
+        if channel:
+            if vocals is None:
+                vocals = result.copy()
+            if any(v != "." for v in vocals[max(0, a-3):a+4]):
+                continue
+        if isinstance(result[a], int):
+            continue
+        result[a] = -neg_note - capo
+        for j in range(a + 1, min(-neg_end, length)):
+            if isinstance(result[j], int):
+                break
+            result[j] = "-"
+    # Avoid a single sixteenth rest from a slightly early note-off.
+    for i in range(1, length - 1):
+        if result[i] == "." and result[i - 1] != "." and isinstance(result[i + 1], int):
+            result[i] = "-"
+    return encode_lead(result), intro or 0
+
+
 def pop_entries(archive):
     book = openpyxl.load_workbook(BytesIO(archive.read("POP909/index.xlsx")), read_only=True)
     for number, name, artist, _, meter, _ in list(book.active.values)[1:]:
@@ -232,13 +321,15 @@ def pop_entries(archive):
         spacing = intervals.most_common(1)[0][0] if intervals else int(meter)
         beats = 3 if spacing in (3, 6) else 4
         phase = Counter(i % beats for i in accents).most_common(1)[0][0] if accents else 0
-        labels = ["N"] * ((beats - phase) % beats)
+        offset = (beats - phase) % beats
+        labels = ["N"] * offset
         for t in times:
             j = bisect_right(changes, t + period * 0.35) - 1
             labels.append(events[j][2] if j >= 0 and t < float(events[j][1]) else "N")
         labels.extend(["N"] * ((-len(labels)) % beats))
         while labels[:beats] == ["N"] * beats:
             del labels[:beats]
+            offset -= beats
         while labels[-beats:] == ["N"] * beats:
             del labels[-beats:]
         if len(labels) < beats * 4 or labels.count("N") > len(labels) * 0.35:
@@ -258,6 +349,11 @@ def pop_entries(archive):
             else 2
         )
         genre = "民谣" if title in FOLK else "经典" if title in OLDIES else "流行"
+        key = max(rows("key_audio"), key=lambda r: float(r[1]) - float(r[0]))[2]
+        root, kind = key.split(":")
+        key = root + ("m" if kind == "min" else "")
+        lead, intro = pop_lead(archive.read(f"POP909/{number}/{number}.mid"), times,
+                               offset, len(labels) * 4, capo)
         yield dict(
             id=1000 + int(number),
             title=title,
@@ -269,14 +365,22 @@ def pop_entries(archive):
             beats=beats,
             measures=len(bars),
             chords=distinct,
-        ), "|".join(bars)
+        ), "|".join(bars), dict(key=key, lead=lead, entry=intro // (beats * 4))
 
 
-def melody_bar(bar, size, first):
+def melody_bar(bar, size, first, harmony):
     # Keep the lead voice, quantize to eighth notes and left-pad a short pickup.
     offset = 0
     events = []
+    changes = []
     for node in bar:
+        if node.tag == "harmony" and node.find("root") is not None:
+            root = PITCHES.index(node.findtext("root/root-step"))
+            root += int(node.findtext("root/root-alter", "0"))
+            quality = node.findtext("kind", "major")
+            kind = {"dominant": "7", "major-seventh": "maj7", "minor-seventh": "min7"}.get(quality, quality)
+            changes.append((offset + int(node.findtext("offset", "0")),
+                            guitar_chord(PITCHES[root % 12] + ":" + kind, 0)))
         length = int(node.findtext("duration", "0"))
         if node.tag == "backup":
             offset -= length
@@ -298,6 +402,11 @@ def melody_bar(bar, size, first):
             )
         events.append((start, offset, midi, node.find("tie[@type='stop']") is not None))
     shift = max(0, size * 128 - events[-1][1]) if first and events else 0
+    names = [None] * size
+    for start, chord in changes:
+        names[max(0, min(size-1, (start + shift + 64) // 128))] = chord
+    for name in names:
+        harmony.append(name or (harmony[-1] if harmony else "."))
     slots = ["."] * size
     for begin, end, note, tie in events:
         a, b = (begin + shift + 64) // 128, (end + shift + 64) // 128
@@ -334,7 +443,8 @@ def anthology_entries(archive, metadata):
         if size not in (4, 6, 8):
             continue
         measures = song.findall("part/measure")
-        slots = [melody_bar(m, size, j == 0) for j, m in enumerate(measures)]
+        harmony = []
+        slots = [melody_bar(m, size, j == 0, harmony) for j, m in enumerate(measures)]
         notes = [n for bar in slots for n in bar if isinstance(n, int)]
         if len(notes) < 12 or len(notes) < 0.73 * len(song.findall(".//note/pitch")):
             continue
@@ -382,7 +492,12 @@ def anthology_entries(archive, metadata):
         )
         if i in TRANSLATIONS:
             row["alias"] = title
-        yield row, tab
+        minor = song.findtext(".//key/mode") == "minor"
+        pitch = (int(song.findtext(".//key/fifths", "0")) * 7 - 3 * minor) % 12
+        key = PITCHES[pitch] + ("m" if minor else "")
+        lead = encode_lead([v for bar in slots for v in bar])
+        assert any(v != "." for v in harmony)
+        yield row, tab, dict(key=key, lead=lead, harmony=" ".join(harmony))
 
 
 def main():
@@ -396,12 +511,18 @@ def main():
     entries.sort(key=lambda pair: pair[0]["id"])
     groups = defaultdict(dict)
     catalog = []
-    for row, tab in entries:
+    parts = defaultdict(dict)
+    for row, tab, part in entries:
         catalog.append(row)
         groups[row["id"] // 100][row["id"]] = tab
+        parts[row["id"] // 100][row["id"]] = part
     assert sum(map(len, groups.values())) == len(catalog)
     output = ROOT / "src" / "scores"
     output.mkdir(exist_ok=True)
+    voices = ROOT / "src" / "parts"
+    voices.mkdir(exist_ok=True)
+    for group, tracks in parts.items():
+        (voices / f"{group}.json").write_text(json.dumps(tracks, indent=2) + "\n", encoding="utf8")
     for group, tracks in groups.items():
         (output / f"{group}.json").write_text(json.dumps(tracks, indent=2) + "\n", encoding="utf8")
     lines = [json.dumps(row, ensure_ascii=False) for row in catalog]

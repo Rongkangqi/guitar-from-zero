@@ -54,7 +54,15 @@ export const chords = Object.keys(shapes)
 export function chordNotes(chord: string): Position[] {
   return [...shapes[chord][0]].flatMap((f, i) => (f === 'x' ? [] : [{ string: 6 - i, fret: +f }]))
 }
-export type Step = { notes: Position[]; label: string; chord?: string; harmony?: string; up?: boolean }
+export type Step = {
+  notes: Position[]
+  label: string
+  chord?: string
+  harmony?: string
+  up?: boolean
+  melody?: Position
+  hold?: number
+}
 export type Score = {
   title: string
   bpm: number

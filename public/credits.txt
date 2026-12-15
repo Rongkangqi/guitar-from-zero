@@ -6,7 +6,7 @@ https://doi.org/10.18130/V3/C4RD06
 CC0 1.0 Universal
 https://creativecommons.org/publicdomain/zero/1.0/
 
-从 MusicXML 提取旋律声部，按八分音符网格简化并转为吉他指法。部分标题为中文译名。
+从 MusicXML 提取旋律声部与和声标记，按八分音符网格简化并转为吉他指法。部分标题为中文译名。
 每首改编谱均可在底部打开源文件页面。
 
 2. POP909, Music X Lab
@@ -15,7 +15,8 @@ Ziyu Wang, Ke Chen, Junyan Jiang, Yiyi Zhang, Maoran Xu, Shuqi Dai, Guxian Bin, 
 POP909: A Pop-song Dataset for Music Arrangement Generation. ISMIR 2020.
 https://arxiv.org/abs/2008.07142
 
-使用曲目索引、beat_midi 与 chord_midi 标注，按拍取样、移调并简化转位与扩展和弦，重新编写练习节奏。
+使用曲目索引、beat_midi、chord_midi、key_audio 标注及 MIDI 的 MELODY、BRIDGE 声部。
+按节拍对齐，简化音区和部分和弦，生成指弹、单音及伴奏练习谱。低音与内声部为网站自动编配。
 本页授权说明针对数据来源。原歌曲的词曲、录音、演唱及相关权利归各自权利人。
 
 MIT License

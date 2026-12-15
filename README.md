@@ -15,18 +15,21 @@
 
 - 6 阶段 30 节课，每一课都有动作分解、乐理、问答、练习谱和自检目标。
 - [每日和弦训练](https://rongkangqi.github.io/guitar-from-zero/#/studio/daily) 设三个难度。跟随节拍完成三轮换指、连弹并自评，即可打卡。下次选择同一难度时，优先练上次标记待巩固的第一组。
-- 1,244 份互动曲谱，支持曲风、歌手、曲名、和弦、难度和演奏方式筛选。长谱自动翻页，打印时显示全谱。华语伴奏可选择逐拍下扫、分解和弦和短段练习。
+- 1,244 首曲子均有指弹独奏和单音旋律。连续六线谱在换和弦处显示指型图，默认用数字标旋律、× 标按和弦拨弦，可切换全数字或添加右手 p、i、m、a 指法。长谱自动翻页，支持 A4 全谱打印。华语曲目另有逐拍下扫、分解和弦和短段练习。
+- 在[《小星星》](https://rongkangqi.github.io/guitar-from-zero/#/song/1)试着点两个小节号设置循环，从「全部声部」切换到「只听旋律」或「只听伴奏」。弹熟后合在一起，竖直对齐的音同时拨。练习设置里有读谱说明、预备拍和节拍器。
 - 练习室提供调音器、节拍与跟拍测试、40 种和弦指法、互动指板、随机练耳和自编伴奏。
 - 使用 Web Audio 合成拨弦声和检测单音音高。麦克风输入在浏览器内处理。听音跟练只核对音高，同音异弦时无法区分实际品位。录音需要在重录或离开页面前自行下载。
 - 学习进度、练习时间、速度偏好、伴奏和弦与收藏用 localStorage 保存。更换设备或清除本地数据后需重新记录。
 
 ## 曲库来源
 
-- [POP909 · Music X Lab](https://github.com/music-x-lab/POP909-Dataset) 提供 909 首华语歌曲的节拍和和弦标注。练习版取每拍的和弦，选择便于按弦的调，简化部分转位及扩展音。跟示范按指法直接弹，对照数据集调高时可按提示使用变调夹。自动标注可能与录音有出入。
+- [POP909 · Music X Lab](https://github.com/music-x-lab/POP909-Dataset) 提供 909 首华语歌曲的旋律、间奏、调性、节拍和和弦。按 MIDI 速度变化对齐节拍，简化到十六分音符。练习版按手型移调、调整八度，简化部分转位及扩展音。跟示范按指法直接弹，对照数据集调高时可按提示使用变调夹。自动标注和编配可能与录音有出入。
 - [The Public Domain Song Anthology · David Berger、Chuck Israels](https://doi.org/10.18130/V3/C4RD06) 提供 CC0 乐谱。从 348 份 MusicXML 中选出 323 份，提取旋律、简化节奏和反复并映射到吉他指板。另有原站 12 份练习。
 - [完整署名与许可](public/credits.txt)。数据快照随站点发布，无需运行抓取服务或连接第三方曲库。
 
-重新生成数据时，使用 Python 3.10+ 和 openpyxl，按顺序给 `scripts/import_music.py` 传入 POP909.zip、曲集 XML 压缩包、Dataverse 最新版本元数据 JSON。XML 压缩包来自 Dataverse 的 `/api/access/datafiles/{ids}`，按元数据中的文件顺序选择所有 .xml 的 ID，用逗号连接。脚本校验 MD5，生成 `src/catalog.json` 与按 ID 分组的 `src/scores/`。常规开发与发布直接使用仓库内的数据。
+重新生成数据时，使用 Python 3.10+、openpyxl 和 mido 1.3.3，按顺序给 `scripts/import_music.py` 传入 POP909.zip、曲集 XML 压缩包、Dataverse 最新版本元数据 JSON。XML 压缩包来自 Dataverse 的 `/api/access/datafiles/{ids}`，按元数据中的文件顺序选择所有 .xml 的 ID，用逗号连接。脚本校验 MD5，生成 `src/catalog.json` 与按 ID 分组的 `src/scores/` 和 `src/parts/`。常规开发与发布直接使用仓库内的数据。
+
+`src/fingerstyle.ts` 根据旋律与和声生成交替低音和内声部，检查同时按弦的弦位和品距。`src/Paper.tsx` 按音符时值、换和弦位置和设备宽度绘制 SVG。指弹版供练习使用，未逐曲人工校订。
 
 ## 开发与部署
 

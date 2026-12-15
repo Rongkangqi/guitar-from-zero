@@ -19,8 +19,10 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { bars, describe, midiOf, noteName, type Score, type Position } from './music.ts'
-import { audio, clock, microphone, midiFromHz, playNotes, ringTime, tick } from './audio.ts'
-import { Board, ChordGuide, formatTime, MicButton, pad, Speed, useMic } from './common.tsx'
+import { audio, clock, microphone, midiFromHz, playNotes, ringTime, tick, fingerNotes } from './audio.ts'
+import { Board, ChordGuide, formatTime, MicButton, pad, Speed, useMic, useSaved } from './common.tsx'
+import { Paper } from './Paper.tsx'
+import type { Edition } from './fingerstyle.ts'
 
 function Recorder({ onStart }: { onStart: () => void }) {
   const [status, setStatus] = useState('idle')
@@ -222,8 +224,14 @@ function Coach({
   )
 }
 
-export function Player({ music }: { music: Score }) {
+export function Player({ music, sheet }: { music: Score; sheet?: Edition }) {
   const { steps, beats, measures, division } = music
+  const [digits, setDigits] = useSaved('paper-digits', false)
+  const [fingers, setFingers] = useSaved('paper-fingers', false)
+  const [more, setMore] = useState(false)
+  const [voice, setVoice] = useState('both')
+  const duet = sheet?.mode === '指弹'
+  const offset = sheet?.offset ?? 0
   const perBar = beats * division
   const [bpm, setBpm] = useState(music.bpm)
   const [pos, setPos] = useState(0)
@@ -279,6 +287,18 @@ export function Player({ music }: { music: Score }) {
       setAnchor(null)
     }
   }
+  function seek(index: number) {
+    stop()
+    if (index < start || index >= end) {
+      setRange([0, measures - 1])
+      setAnchor(null)
+    }
+    setComplete(false)
+    move(index)
+    const step = steps[index]
+    if (duet) fingerNotes(steps, index, steps.length, 60 / bpm / division, undefined, voice)
+    else playNotes(step.notes, undefined, step.up)
+  }
   function toggle() {
     if (playing) {
       stop()
@@ -305,7 +325,11 @@ export function Player({ music }: { music: Score }) {
         if ((click || i < start) && i % division === 0) voices.push(tick(i % perBar === 0, time))
         if (demo && i >= start) {
           const s = steps[i]
-          voices.push(...playNotes(s.notes, time, s.up, ringTime(steps, i, end, seconds)))
+          voices.push(
+            ...(duet
+              ? fingerNotes(steps, i, end, seconds, time, voice)
+              : playNotes(s.notes, time, s.up, ringTime(steps, i, end, seconds))),
+          )
         }
         return voices
       },
@@ -344,10 +368,12 @@ export function Player({ music }: { music: Score }) {
     division,
     perBar,
     music.bpm,
+    duet,
+    voice,
   ])
   const currentBar = Math.floor(pos / perBar)
   const [printing, setPrinting] = useState(false)
-  const pageSize = 12
+  const pageSize = sheet ? 24 : 12
   const paginated = measures > 24 && !printing && !focus
   const firstVisible = paginated ? Math.floor(currentBar / pageSize) * pageSize : 0
   const lastVisible = paginated ? Math.min(firstVisible + pageSize, measures) : measures
@@ -365,7 +391,13 @@ export function Player({ music }: { music: Score }) {
   }, [])
   function turnPage(bar: number) {
     if (bar < range[0] || bar > range[1]) setRange([0, measures - 1])
+    setAnchor(null)
     jump(bar)
+    if (sheet)
+      requestAnimationFrame(() => {
+        const row = tab.current?.querySelector(`[data-measure="${bar}"]`)?.closest('svg')
+        if (row) row.scrollIntoView({ block: 'center' })
+      })
   }
   function jump(bar: number) {
     stop()
@@ -386,18 +418,24 @@ export function Player({ music }: { music: Score }) {
   }, [focus])
   useEffect(() => {
     if (focus || (!playing && !withMic)) return
-    const bar = tab.current?.children[currentBar - firstVisible]
+    const bar = sheet
+      ? tab.current?.querySelector(`[data-measure="${currentBar}"]`)
+      : tab.current?.children[currentBar - firstVisible]
     if (!bar) return
     const rect = bar.getBoundingClientRect()
-    if (rect.bottom > window.innerHeight - 20 || rect.top < 5)
+    if (rect.bottom > window.innerHeight - 20 || rect.top < (sheet ? 90 : 5))
       bar.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  }, [currentBar, playing, withMic, focus, firstVisible])
+  }, [currentBar, playing, withMic, focus, firstVisible, sheet])
   const details =
     active.length === 1
       ? describe(active[0]) + ' · ' + noteName(midiOf(active[0]))
       : steps[sounding].chord || (!active.length ? (steps[pos].label === '.' ? '休止' : '延音') : '同时拨弦')
   return (
-    <section className={'panel player' + (focus ? ' focus' : '')}>
+    <section
+      className={
+        'panel player' + (focus ? ' focus' : '') + (sheet ? ' sheet-player' : '') + (more ? ' expanded' : '')
+      }
+    >
       <div className="player-title">
         <div>
           <h2>{music.title}</h2>
@@ -406,6 +444,11 @@ export function Player({ music }: { music: Score }) {
           </small>
         </div>
         <div className="inline">
+          {sheet && !focus && (
+            <button aria-expanded={more} onClick={() => setMore(!more)}>
+              练习设置
+            </button>
+          )}
           <button
             onClick={() => {
               setFocus(!focus)
@@ -427,7 +470,14 @@ export function Player({ music }: { music: Score }) {
           )}
         </div>
       </div>
-      {music.hint && <p>{music.hint}</p>}
+      {music.hint && (!sheet || more) && <p>{music.hint}</p>}
+      {sheet && more && (
+        <p>
+          上方和弦图从左到右是 6 到 1 弦，黑点按弦，○ 为空弦，× 表示避开。六线谱从上到下是 1 到 6 弦，谱线上的
+          × 表示按和弦拨这根弦。
+          一条横梁连接八分音符，两条连接十六分音符。点和弦图听和弦，点两处小节号循环练习。
+        </p>
+      )}
       <div className="controls inline">
         <button className="primary" disabled={withMic} onClick={toggle}>
           {playing ? <Pause size={17} /> : <Play size={17} fill="currentColor" />}
@@ -446,71 +496,104 @@ export function Player({ music }: { music: Score }) {
           <RotateCcw size={17} />
         </button>
         <Speed value={bpm} onChange={setBpm} />
-        <button aria-pressed={demo} onClick={() => setDemo(!demo)}>
-          {demo ? <Volume2 size={16} /> : <VolumeX size={16} />}示范音
-        </button>
-        <button aria-pressed={click} onClick={() => setClick(!click)}>
-          节拍器
-        </button>
-        <button aria-pressed={count} onClick={() => setCount(!count)}>
-          预备拍
-        </button>
-        <button aria-pressed={loop} onClick={() => setLoop(!loop)}>
-          <Repeat2 size={17} />
-          循环
-        </button>
-        {mono && firstNote >= 0 && (
+        {sheet && (
+          <>
+            {!['单音旋律', '原版练习'].includes(sheet.mode) && (
+              <button aria-pressed={digits} onClick={() => setDigits(!digits)}>
+                全数字
+              </button>
+            )}
+            {sheet.mode !== '扫弦伴奏' && (
+              <button aria-pressed={fingers} onClick={() => setFingers(!fingers)}>
+                右手指法
+              </button>
+            )}
+            {duet && (
+              <select aria-label="指弹声部" value={voice} onChange={(e) => setVoice(e.target.value)}>
+                <option value="both">全部声部</option>
+                <option value="lead">只听旋律</option>
+                <option value="backing">只听伴奏</option>
+              </select>
+            )}
+            {!focus && !!sheet.entry && sheet.entry >= offset && sheet.entry < offset + measures && (
+              <button disabled={withMic} onClick={() => turnPage(sheet.entry! - offset)}>
+                跳到主旋律
+              </button>
+            )}
+          </>
+        )}
+        {(!sheet || more || focus || withMic || loop) && (
+          <>
+            <button aria-pressed={demo} onClick={() => setDemo(!demo)}>
+              {demo ? <Volume2 size={16} /> : <VolumeX size={16} />}示范音
+            </button>
+            <button aria-pressed={click} onClick={() => setClick(!click)}>
+              节拍器
+            </button>
+            <button aria-pressed={count} onClick={() => setCount(!count)}>
+              预备拍
+            </button>
+            <button aria-pressed={loop} onClick={() => setLoop(!loop)}>
+              <Repeat2 size={17} />
+              循环
+            </button>
+            {mono && firstNote >= 0 && (
+              <button
+                aria-pressed={withMic}
+                onClick={() => {
+                  stop()
+                  move(firstNote)
+                  setWithMic(!withMic)
+                }}
+              >
+                <Headphones size={17} />
+                听音跟练
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {(!sheet || more || anchor !== null || range[0] > 0 || range[1] < measures - 1) && (
+        <div className="range inline">
+          <span>练习范围</span>
+          {[0, 1].map((k) => (
+            <label key={k}>
+              {k === 1 ? '至 ' : ''}
+              <select
+                aria-label={k ? '结束小节' : '起始小节'}
+                value={range[k]}
+                onChange={(e) => {
+                  const n = +e.target.value
+                  setAnchor(null)
+                  if (k === 0) selectBars(n, Math.max(n, range[1]))
+                  else selectBars(Math.min(n, range[0]), n)
+                }}
+              >
+                {bars(measures).map((i) => (
+                  <option key={i} value={i}>
+                    第 {i + 1 + offset} 小节
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
           <button
-            aria-pressed={withMic}
             onClick={() => {
-              stop()
-              move(firstNote)
-              setWithMic(!withMic)
+              selectBars(0, measures - 1)
+              setAnchor(null)
+              if (sheet) setLoop(false)
             }}
           >
-            <Headphones size={17} />
-            听音跟练
+            重置范围
           </button>
-        )}
-      </div>
-      <div className="range inline">
-        <span>练习范围</span>
-        {[0, 1].map((k) => (
-          <label key={k}>
-            {k === 1 ? '至 ' : ''}
-            <select
-              aria-label={k ? '结束小节' : '起始小节'}
-              value={range[k]}
-              onChange={(e) => {
-                const n = +e.target.value
-                setAnchor(null)
-                if (k === 0) selectBars(n, Math.max(n, range[1]))
-                else selectBars(Math.min(n, range[0]), n)
-              }}
-            >
-              {bars(measures).map((i) => (
-                <option key={i} value={i}>
-                  第 {i + 1} 小节
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-        <button
-          onClick={() => {
-            selectBars(0, measures - 1)
-            setAnchor(null)
-          }}
-        >
-          重置范围
-        </button>
-        {loop && (
-          <label>
-            <input type="checkbox" checked={increase} onChange={(e) => setIncrease(e.target.checked)} /> 每轮
-            +2 至建议速度 {playing && ' · 第 ' + round + ' 轮'}
-          </label>
-        )}
-      </div>
+          {loop && (
+            <label>
+              <input type="checkbox" checked={increase} onChange={(e) => setIncrease(e.target.checked)} />{' '}
+              每轮 +2 至建议速度 {playing && ' · 第 ' + round + ' 轮'}
+            </label>
+          )}
+        </div>
+      )}
       {withMic && <Coach music={music} start={start} end={end} move={move} />}
       {paginated && (
         <div className="score-pages inline">
@@ -526,7 +609,7 @@ export function Player({ music }: { music: Score }) {
           >
             {bars(Math.ceil(measures / pageSize)).map((i) => (
               <option key={i} value={i * pageSize}>
-                第 {i * pageSize + 1}–{Math.min((i + 1) * pageSize, measures)} 小节
+                第 {offset + i * pageSize + 1}–{offset + Math.min((i + 1) * pageSize, measures)} 小节
               </option>
             ))}
           </select>
@@ -547,9 +630,20 @@ export function Player({ music }: { music: Score }) {
           </button>
         )}
         <strong>
-          第 {currentBar + 1} 小节 · 第 {Math.floor((pos % perBar) / division) + 1} 拍
+          第 {currentBar + 1 + offset} 小节 · 第 {Math.floor((pos % perBar) / division) + 1} 拍
         </strong>
-        <span>{details}</span>
+        <span>
+          {sheet && active.length > 1 && !steps[sounding].chord ? active.map(describe).join(' + ') : details}
+        </span>
+        {sheet && !focus && (
+          <span className="loop-help">
+            {anchor !== null
+              ? '再点一个小节号，选定循环终点'
+              : loop
+                ? '循环中 · 点小节号重选范围'
+                : '点音符试听，点两个小节号循环'}
+          </span>
+        )}
         <div>
           {bars(beats).map((i) => (
             <i key={i} className={i === Math.floor((pos % perBar) / division) ? 'on' : ''} />
@@ -565,74 +659,105 @@ export function Player({ music }: { music: Score }) {
           </button>
         )}
       </div>
-      <div className={'tab-grid ' + (division === 2 ? 'eighth' : '')} ref={tab}>
-        {visibleBars.map((i) => (
-          <div
-            key={i}
-            className={
-              'measure ' + (i < range[0] || i > range[1] ? 'outside' : '') + (i === currentBar ? ' now' : '')
-            }
-          >
-            {!focus && (
-              <button className="bar-name" onClick={() => changeBar(i)}>
-                <span>小节 {pad(i + 1)}</span>
-                {i === anchor && <Bookmark size={13} />}
+      {sheet ? (
+        <div className={'score-book voice-' + voice} ref={tab}>
+          <Paper
+            {...{
+              music,
+              sheet,
+              first: focus && !printing ? currentBar : firstVisible,
+              end: focus && !printing ? currentBar + 1 : lastVisible,
+              range,
+              pos,
+              printing,
+              focus,
+              digits,
+              fingers: fingers && sheet.mode !== '扫弦伴奏',
+              locked: withMic,
+              select: changeBar,
+              seek,
+            }}
+          />
+          {paginated && (
+            <div className="score-pages inline center">
+              <button disabled={withMic || !firstVisible} onClick={() => turnPage(firstVisible - pageSize)}>
+                上一页
               </button>
-            )}
-            <div className="staff">
-              <div className="string-ids">
-                {bars(6).map((s) => (
-                  <span key={s}>{s + 1}</span>
-                ))}
-              </div>
-              {steps.slice(i * perBar, (i + 1) * perBar).map((step, j) => {
-                const index = i * perBar + j
-                return (
-                  <button
-                    key={j}
-                    disabled={withMic}
-                    className={index === pos ? 'current' : ''}
-                    aria-label={`第 ${i + 1} 小节 第 ${j + 1} 格 ${step.notes.map(describe).join(' ')}`}
-                    onClick={() => {
-                      stop()
-                      if (index < start || index >= end) {
-                        setRange([0, measures - 1])
-                        setAnchor(null)
-                      }
-                      setComplete(false)
-                      move(index)
-                      playNotes(step.notes, undefined, step.up)
-                    }}
-                  >
-                    <b>
-                      {step.harmony
-                        ? step.harmony
-                        : step.chord
-                          ? step.chord + (step.up ? '↑' : '↓')
-                          : step.label === '.'
-                            ? '休'
-                            : step.label === '-'
-                              ? '—'
-                              : ''}
-                    </b>
-                    {bars(6).map((s) => (
-                      <span key={s}>
-                        <i>{step.notes.find((n) => n.string === s + 1)?.fret}</i>
-                      </span>
-                    ))}
-                    <small>{j % division === 0 ? Math.floor(j / division) + 1 : '&'}</small>
-                  </button>
-                )
-              })}
+              <span>
+                {firstVisible / pageSize + 1} / {Math.ceil(measures / pageSize)}
+              </span>
+              <button disabled={withMic || lastVisible === measures} onClick={() => turnPage(lastVisible)}>
+                下一页
+              </button>
             </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className={'tab-grid ' + (division === 2 ? 'eighth' : '')} ref={tab}>
+            {visibleBars.map((i) => (
+              <div
+                key={i}
+                className={
+                  'measure ' +
+                  (i < range[0] || i > range[1] ? 'outside' : '') +
+                  (i === currentBar ? ' now' : '')
+                }
+              >
+                {!focus && (
+                  <button className="bar-name" onClick={() => changeBar(i)}>
+                    <span>小节 {pad(i + 1)}</span>
+                    {i === anchor && <Bookmark size={13} />}
+                  </button>
+                )}
+                <div className="staff">
+                  <div className="string-ids">
+                    {bars(6).map((s) => (
+                      <span key={s}>{s + 1}</span>
+                    ))}
+                  </div>
+                  {steps.slice(i * perBar, (i + 1) * perBar).map((step, j) => {
+                    const index = i * perBar + j
+                    return (
+                      <button
+                        key={j}
+                        disabled={withMic}
+                        className={index === pos ? 'current' : ''}
+                        aria-label={`第 ${i + 1} 小节 第 ${j + 1} 格 ${step.notes.map(describe).join(' ')}`}
+                        onClick={() => seek(index)}
+                      >
+                        <b>
+                          {step.harmony
+                            ? step.harmony
+                            : step.chord
+                              ? step.chord + (step.up ? '↑' : '↓')
+                              : step.label === '.'
+                                ? '休'
+                                : step.label === '-'
+                                  ? '—'
+                                  : ''}
+                        </b>
+                        {bars(6).map((s) => (
+                          <span key={s}>
+                            <i>{step.notes.find((n) => n.string === s + 1)?.fret}</i>
+                          </span>
+                        ))}
+                        <small>{j % division === 0 ? Math.floor(j / division) + 1 : '&'}</small>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="legend">
-        {anchor !== null ? '再点一个小节标题，设置循环终点。' : '依次点两个小节标题可圈选循环。'} 顶线为 1
-        弦，数字是品位，0 是空弦，— 延音，休为止音。{division === 2 ? '每格半拍，& 是后半拍。' : '每格一拍。'}
-        {steps.some((s) => s.chord) && '↓ 下扫，↑ 上扫。'}
-      </div>
+          <div className="legend">
+            {anchor !== null ? '再点一个小节标题，设置循环终点。' : '依次点两个小节标题可圈选循环。'} 顶线为 1
+            弦，数字是品位，0 是空弦，— 延音，休为止音。
+            {division === 2 ? '每格半拍，& 是后半拍。' : '每格一拍。'}
+            {steps.some((s) => s.chord) && '↓ 下扫，↑ 上扫。'}
+          </div>
+        </>
+      )}
       <div className="fret-link">
         <div className="inline">
           <h3>同步指板</h3>
