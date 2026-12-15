@@ -87,11 +87,13 @@ export function Section({
 export function Speed({
   value,
   onChange,
+  prefix,
   min = 35,
   max = 220,
 }: {
   value: number
   onChange: (n: number) => void
+  prefix?: string
   min?: number
   max?: number
 }) {
@@ -101,6 +103,7 @@ export function Speed({
         <Minus size={15} />
       </button>
       <label>
+        {prefix}
         <input
           type="number"
           key={value}

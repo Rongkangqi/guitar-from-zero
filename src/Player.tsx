@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   Bookmark,
@@ -35,6 +35,7 @@ import { Paper } from './Paper.tsx'
 import { InstrumentSelect } from './InstrumentSelect.tsx'
 import { SingRibbon, type Singing } from './Singing.tsx'
 import type { Edition } from './fingerstyle.ts'
+import { scoreTiming, tempoLabel, withCountIn } from './timing.ts'
 
 function Recorder({ onStart }: { onStart: () => void }) {
   const [status, setStatus] = useState('idle')
@@ -247,6 +248,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
   const offset = sheet?.offset ?? 0
   const perBar = beats * division
   const [bpm, setBpm] = useState(music.bpm)
+  const timing = useMemo(() => scoreTiming(music, bpm), [music, bpm])
   const [pos, setPos] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [loop, setLoop] = useState(false)
@@ -309,7 +311,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
     setComplete(false)
     move(index)
     const step = steps[index]
-    if (duet) fingerNotes(steps, index, steps.length, 60 / bpm / division, undefined, voice)
+    if (duet) fingerNotes(steps, index, steps.length, timing, undefined, voice)
     else playNotes(step.notes, undefined, step.up)
   }
   function toggle() {
@@ -327,10 +329,9 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
   }
   useEffect(() => {
     if (!playing) return
-    const seconds = 60 / bpm / division
     const pre = count && cursor.current === start && round === 1 ? perBar : 0
     stopAudio.current = clock(
-      seconds,
+      withCountIn(timing, start, pre),
       end + pre,
       (j, time) => {
         const i = j - pre
@@ -340,8 +341,8 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
           const s = steps[i]
           voices.push(
             ...(duet
-              ? fingerNotes(steps, i, end, seconds, time, voice)
-              : playNotes(s.notes, time, s.up, noteDuration(steps, i, end, seconds))),
+              ? fingerNotes(steps, i, end, timing, time, voice)
+              : playNotes(s.notes, time, s.up, noteDuration(steps, i, end, timing))),
           )
         }
         return voices
@@ -370,7 +371,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
   }, [
     playing,
     round,
-    bpm,
+    timing,
     demo,
     click,
     loop,
@@ -459,7 +460,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
         <div>
           <h2>{music.title}</h2>
           <small>
-            {beats}/4 拍　{measures} 小节　建议 {music.bpm} BPM
+            {beats}/4 拍　{measures} 小节　{music.tempoScale ? '分段变速' : `建议 ${music.bpm} BPM`}
           </small>
         </div>
         <div className="inline">
@@ -514,7 +515,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
         >
           <RotateCcw size={17} />
         </button>
-        <Speed value={bpm} onChange={setBpm} />
+        <Speed value={bpm} onChange={setBpm} prefix={music.tempoScale ? '主旋律' : undefined} />
         <InstrumentSelect />
         {sheet && (
           <>
@@ -704,6 +705,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
         <strong>
           第 {currentBar + 1 + offset} 小节 · 第 {Math.floor((pos % perBar) / division) + 1} 拍
         </strong>
+        {music.tempoScale && <span>本段 {tempoLabel(music, currentBar, bpm)} BPM</span>}
         <span>
           {sheet && active.length > 1 && !steps[sounding].chord ? active.map(describe).join(' + ') : details}
         </span>
@@ -737,6 +739,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
             {...{
               music,
               sheet,
+              playbackBpm: bpm,
               cues: singing?.cues,
               first: focus && !printing ? currentBar : firstVisible,
               end: focus && !printing ? currentBar + 1 : lastVisible,

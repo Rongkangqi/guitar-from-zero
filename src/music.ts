@@ -69,6 +69,7 @@ export type Step = {
 export type Score = {
   title: string
   bpm: number
+  tempoScale?: readonly number[]
   beats: number
   division: number
   steps: Step[]
@@ -210,6 +211,7 @@ export const songs: (Score & { arrangement?: typeof lawrence })[] = [
   ),
   {
     ...score(lawrence.title, lawrence.bpm, lawrence.melody, lawrence.hint, 4, 6),
+    tempoScale: lawrence.tempoScale,
     arrangement: lawrence,
   },
 ]

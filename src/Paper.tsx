@@ -1,12 +1,14 @@
 import { memo, useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { bars, chordNotes, describe, shapes, type Score, type Step } from './music.ts'
 import { playNotes } from './audio.ts'
+import { tempoLabel } from './timing.ts'
 import type { Edition } from './fingerstyle.ts'
 import type { Cue } from './lyrics.ts'
 
 type PaperProps = {
   music: Score
   sheet: Edition
+  playbackBpm?: number
   cues?: Cue[]
   first: number
   end: number
@@ -463,6 +465,7 @@ function WordRow({ cues, start, bar, prefix, width, total, now, locked, seek }: 
 
 export function Paper(props: PaperProps) {
   const { music, sheet, first, end, printing, focus, digits, fingers } = props
+  const baseBpm = music.tempoScale && !printing ? props.playbackBpm : music.bpm
   // Only the old and new cursor measures need to repaint on an audio tick.
   const actions = useRef(props)
   useLayoutEffect(() => {
@@ -499,7 +502,7 @@ export function Paper(props: PaperProps) {
               Key = {sheet.key}　{music.beats}/4
             </div>
             <div>
-              ♩ = {music.bpm}　{sheet.sections ? '标准调弦' : 'Capo = ' + sheet.capo}
+              ♩ = {tempoLabel(music, first, baseBpm)}　{sheet.sections ? '标准调弦' : 'Capo = ' + sheet.capo}
             </div>
           </div>
           <div className="paper-credit">
@@ -517,7 +520,7 @@ export function Paper(props: PaperProps) {
             {fingers ? '　p 拇指　i 食指　m 中指　a 无名指' : ''}
             {!!props.cues?.length && '　歌词后的横线表示拖长'}
           </span>
-          {sheet.triplets && <span>横梁上的 3 表示一拍均匀拨三次</span>}
+          {sheet.triplets && <span>标 3 处每拍三拨，换段时保持短音等长</span>}
           {sheet.capo > 0 && (
             <span>
               {sheet.sections
@@ -537,15 +540,21 @@ export function Paper(props: PaperProps) {
         const words = props.cues?.filter((c) => c.at >= firstTick && c.at < firstTick + n * span) ?? []
         const last = start + n === music.measures
         const marker = sheet.sections?.find((s) => s.start >= start && s.start < start + n)
-        const section = marker
-          ? marker.name + ' · 第 ' + (marker.start + 1) + '–' + (marker.end + 1) + ' 小节'
-          : sheet.entry && sheet.entry > 0
-            ? start + sheet.offset === 0
-              ? '前奏'
-              : sheet.entry >= start + sheet.offset && sheet.entry < start + n + sheet.offset
-                ? '主旋律 · 第 ' + (sheet.entry + 1) + ' 小节'
-                : ''
-            : ''
+        const change =
+          music.tempoScale?.findIndex(
+            (scale, bar, scales) => bar >= start && bar < start + n && scale !== scales[bar - 1],
+          ) ?? -1
+        let section = ''
+        if (marker) {
+          section = `${marker.name} · 第 ${marker.start + 1}–${marker.end + 1} 小节`
+          if (music.tempoScale) section += `　♩ = ${tempoLabel(music, marker.start, baseBpm)}`
+        } else if (change >= 0) {
+          section = `第 ${change + 1} 小节起　♩ = ${tempoLabel(music, change, baseBpm)}`
+        } else if (sheet.entry && sheet.entry > 0) {
+          if (start + sheet.offset === 0) section = '前奏'
+          else if (sheet.entry >= start + sheet.offset && sheet.entry < start + n + sheet.offset)
+            section = `主旋律 · 第 ${sheet.entry + 1} 小节`
+        }
         const extra = section ? 22 : 0
         return (
           <svg
@@ -556,7 +565,7 @@ export function Paper(props: PaperProps) {
           >
             {section && (
               <text
-                x={marker ? 1 + (marker.start - start) * barWidth : 1}
+                x={1 + Math.max(0, (marker?.start ?? change) - start) * barWidth}
                 y="15"
                 textAnchor="start"
                 fontWeight="bold"

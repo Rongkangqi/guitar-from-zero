@@ -1,4 +1,5 @@
 import { frequency, midiOf, type Position, type Step } from './music.ts'
+import { elapsed, type Timing } from './timing.ts'
 import { currentBank, instrumentReady, instrumentState, preloadInstrument, regionFor } from './instruments.ts'
 
 let context: AudioContext
@@ -127,7 +128,7 @@ export function tick(strong: boolean, time = audio().currentTime) {
 
 // Schedule against the audio clock. UI refreshes follow the same timestamps.
 export function clock(
-  seconds: number,
+  timing: Timing,
   length: number,
   schedule: (i: number, time: number) => AudioScheduledSourceNode[],
   display: (i: number) => void,
@@ -137,6 +138,7 @@ export function clock(
 ) {
   const ctx = audio()
   let origin = 0
+  const offset = typeof timing === 'number' ? (i: number) => i * timing : timing
   let timer: number | undefined
   let next = start,
     visible = start - 1,
@@ -145,8 +147,8 @@ export function clock(
   function update() {
     if (stopped) return
     const now = ctx.currentTime
-    while (next < length && origin + next * seconds <= now + 0.12) {
-      const time = origin + next * seconds
+    while (next < length && origin + offset(next) <= now + 0.12) {
+      const time = origin + offset(next)
       if (time >= now - 0.05) {
         for (const source of schedule(next, time)) {
           voices.add(source)
@@ -155,7 +157,8 @@ export function clock(
       }
       next++
     }
-    const index = Math.floor((now - origin) / seconds)
+    let index = visible
+    while (index < length && origin + offset(index + 1) <= now) index++
     if (index >= length) {
       clearInterval(timer)
       finished()
@@ -166,7 +169,7 @@ export function clock(
   }
   function begin() {
     if (stopped) return
-    origin = ctx.currentTime + 0.06 - start * seconds
+    origin = ctx.currentTime + 0.06 - offset(start)
     timer = window.setInterval(update, 15)
     update()
   }
@@ -181,21 +184,20 @@ export function clock(
     voices.clear()
   }
 }
-export function ringTime(steps: Step[], index: number, end: number, seconds: number) {
+export function ringTime(steps: Step[], index: number, end: number, timing: Timing) {
   let next = index + 1
   while (next < end && steps[next].label === '-') next++
-  return (next - index) * seconds
+  return elapsed(timing, index, next)
 }
 
 // Let the strings of a broken chord ring together. A repeated string,
 // a rest or a chord change damps it before the next attack.
-export function arpeggioTime(steps: Step[], index: number, end: number, seconds: number) {
+export function arpeggioTime(steps: Step[], index: number, end: number, timing: Timing) {
   const step = steps[index]
-  if (step.notes.length !== 1) return ringTime(steps, index, end, seconds)
+  if (step.notes.length !== 1) return ringTime(steps, index, end, timing)
   const note = step.notes[0]
   let j = index + 1
-  const limit = Math.min(end, index + Math.ceil(1.65 / seconds))
-  while (j < limit) {
+  while (j < end && elapsed(timing, index, j) < 1.65) {
     const next = steps[j]
     if (
       next.label === '.' ||
@@ -205,7 +207,7 @@ export function arpeggioTime(steps: Step[], index: number, end: number, seconds:
       break
     j++
   }
-  return Math.max((j - index) * seconds, ringTime(steps, index, end, seconds))
+  return Math.max(elapsed(timing, index, j), ringTime(steps, index, end, timing))
 }
 
 // A plucked melody can keep ringing over inner notes. Release a bass note
@@ -214,7 +216,7 @@ export function fingerNotes(
   steps: Step[],
   i: number,
   end: number,
-  seconds: number,
+  timing: Timing,
   time = audio().currentTime,
   voice = 'both',
 ) {
@@ -223,9 +225,9 @@ export function fingerNotes(
     .filter((n) => voice === 'both' || (voice === 'lead') === (step.melody === n))
     .map((n) => {
       const top = step.melody === n
-      const limit = Math.min(end, i + (top ? (step.hold ?? 1) : Math.ceil(1.45 / seconds)))
+      const limit = top ? Math.min(end, i + (step.hold ?? 1)) : end
       let j = i + 1
-      while (j < limit) {
+      while (j < limit && (top || elapsed(timing, i, j) < 1.45)) {
         const next = steps[j]
         if (
           next.label === '.' ||
@@ -244,7 +246,7 @@ export function fingerNotes(
         midiOf(n),
         time,
         top ? 0.82 : n.string >= 4 ? 0.48 : 0.36,
-        (j - i) * seconds,
+        elapsed(timing, i, j),
         n.string,
         top ? 'finger' : 'soft',
       )

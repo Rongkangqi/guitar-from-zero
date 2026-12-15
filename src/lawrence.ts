@@ -1,6 +1,6 @@
 // Two separate parts in standard tuning. Positions are string + fret.
 // Four groups of three are straight eighth-note triplets. The theme and
-// bridge instead use two eighths per beat, on the same six-pulse clock.
+// bridge instead use two eighths per beat. Both use six slots per beat.
 type Bar = [chord: string, melody: string, accompaniment: string]
 type Section = { name: string; bars: Bar[] }
 
@@ -89,11 +89,15 @@ function compile(sections: Section[]) {
     backing: string[] = [],
     harmony: string[] = []
   const triplets: number[] = []
+  const tempoScale: number[] = []
   const markers = sections.map(({ name, bars }) => {
     const start = melody.length
     for (const [chord, lead, bass] of bars) {
       const size = lead.split(' ').length
       if (size === 12) triplets.push(melody.length)
+      // In this arrangement, a triplet eighth becomes a straight eighth at
+      // the theme. A 2:3 tempo ratio keeps that subdivision continuous.
+      tempoScale.push(size === 12 ? 2 / 3 : 1)
       const expand = (line: string) =>
         line
           .split(' ')
@@ -105,7 +109,7 @@ function compile(sections: Section[]) {
     }
     return { name, start, end: melody.length - 1 }
   })
-  return { melody: melody.join('|'), backing: backing.join('|'), harmony, markers, triplets }
+  return { melody: melody.join('|'), backing: backing.join('|'), harmony, markers, triplets, tempoScale }
 }
 
 export const lawrence = {
@@ -116,6 +120,6 @@ export const lawrence = {
   bpm: 80,
   key: 'Am',
   capo: 1,
-  hint: '前奏每拍均匀拨三次。第 9 小节开始每拍分两份，第 12 小节趁空弦低音换到 1 弦 8 品。示范不夹变调夹，跟原调弹可夹第 1 品。',
+  hint: '速度框控制主旋律。第 1–8、41–44 小节每拍弹三下，其余段落每拍分两份。换段时，连续短音的间隔保持不变。第 12 小节趁低音空弦换到 1 弦 8 品。',
   ...compile(form),
 }
