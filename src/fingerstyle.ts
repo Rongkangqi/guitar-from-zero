@@ -17,6 +17,9 @@ export type Edition = {
   capo: number
   offset: number
   entry?: number
+  sections?: { name: string; start: number; end: number }[]
+  triplets?: number[]
+  subtitle?: string
 }
 export type SongData = { part: Part; tab: string }
 
@@ -54,6 +57,13 @@ export function localData(track: Track): SongData {
       return token + (theme.division === 1 ? (token === '.' ? '.' : '-') : '')
     })
     .join('')
+  const written = songs[id].arrangement
+  if (written) {
+    return {
+      tab: written.backing,
+      part: { key: written.key, lead, verses: [], entry: written.markers[1].start },
+    }
+  }
   const harmony = changes[id]
     .split(' ')
     .flatMap((bar) => {
@@ -152,6 +162,55 @@ export function edition(track: Track, data: SongData, mode: string, passage = fa
     mode,
     offset,
     entry: part.entry,
+  }
+  const original = songs[track.id]
+  const written = original?.arrangement
+  if (written) {
+    const { beats, division } = original
+    const backing = score(track.title, track.bpm, tab, '', beats, division)
+    let lastFinger = ''
+    const steps = original.steps.map((step, i): Step => {
+      const melody = step.notes[0]
+      const bass = mode === '指弹' ? backing.steps[i].notes : []
+      let hold = 1
+      if (melody) while (part.lead[i + hold] === '-') hold++
+      const notes = [...bass, ...step.notes]
+      // Alternate on repeated treble strings. Reserve the index finger
+      // when it is already playing an inner voice on the third string.
+      const picking = notes
+        .map((note) => {
+          if (note.string >= 4) return 'p'
+          if (note !== melody) return ['', 'a', 'm', 'i'][note.string]
+          if (bass[0]?.string === 3) lastFinger = lastFinger === 'm' ? 'a' : 'm'
+          else lastFinger = lastFinger === 'm' ? 'i' : 'm'
+          return lastFinger
+        })
+        .join('')
+      // A rest in the upper line does not stop the thumb's ringing bass.
+      const continuing = step.label === '.' && mode === '指弹' && backing.steps[i].label === '-'
+      return {
+        melody,
+        notes,
+        picking,
+        hold: melody ? hold : undefined,
+        label: bass.length
+          ? notes.map((p) => String(p.string) + p.fret).join('+')
+          : continuing
+            ? '-'
+            : step.label,
+        harmony: written.harmony[Math.floor(i / (beats * division))],
+      }
+    })
+    return {
+      music: { ...original, steps, chords: track.chords ?? [] },
+      sheet: {
+        ...sheet,
+        capo: written.capo,
+        subtitle: written.alias,
+        sections: written.markers,
+        triplets: written.triplets,
+      },
+    }
   }
   const harmonies =
     part.harmony?.split(' ') ?? tab.split(/[| ]/).flatMap((ch) => Array<string>(division).fill(ch))

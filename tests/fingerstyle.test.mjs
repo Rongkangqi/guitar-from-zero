@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { catalog, styles, tracks } from '../src/library.ts'
+import { catalog, matchTrack, styles, tracks } from '../src/library.ts'
 import { edition, localData } from '../src/fingerstyle.ts'
 import { midiOf, shapes } from '../src/music.ts'
 
@@ -44,6 +44,60 @@ test('all library entries include a playable melody, bass and simultaneous finge
     }
   }
   assert.deepEqual(missing, [])
+})
+test('Merry Christmas Mr. Lawrence is searchable and keeps its two parts on the same beat', () => {
+  const track = tracks.get(12)
+  assert.ok(track.instrumental)
+  for (const term of [
+    'Merry Christmas, Mr. Lawrence',
+    '圣诞快乐劳伦斯先生',
+    '坂本龍一',
+    'Ryuichi Sakamoto',
+    '坂本龙一',
+  ])
+    assert.ok(matchTrack(track, term), term)
+  assert.deepEqual(styles(track), ['指弹', '单音旋律'])
+  const data = localData(track)
+  const { music, sheet } = edition(track, data, '指弹')
+  const solo = edition(track, data, '单音旋律').music
+  assert.equal(sheet.entry, 8)
+  assert.equal(sheet.capo, 1)
+  assert.equal(music.measures, 48)
+  assert.deepEqual(
+    sheet.sections.map((s) => [s.start, s.end]),
+    [
+      [0, 7],
+      [8, 15],
+      [16, 23],
+      [24, 31],
+      [32, 39],
+      [40, 47],
+    ],
+  )
+  const span = music.beats * music.division
+  const at = (i) => music.steps.slice(i * span, (i + 1) * span)
+  assert.deepEqual(
+    at(8)
+      .filter((s) => s.melody)
+      .map((s) => midiOf(s.melody)),
+    [62, 64, 62, 57, 62],
+  )
+  assert.equal(sheet.triplets.length, 12)
+  for (const [i, s] of music.steps.entries()) {
+    assert.deepEqual(s.melody, solo.steps[i].notes[0])
+    assert.equal(s.picking.length, s.notes.length)
+    assert.equal(new Set(s.picking).size, s.picking.length)
+    const triplet = sheet.triplets.includes(Math.floor(i / span))
+    if (i % (triplet ? 2 : 3)) assert.equal(s.label, '-')
+    else if (triplet) assert.ok(s.melody)
+    if (s.melody) assert.ok(s.notes.includes(s.melody))
+  }
+  for (const mode of [music, solo]) {
+    for (const { start, end } of sheet.sections) {
+      assert.ok(mode.steps[start * span].notes.length)
+      assert.ok(mode.steps.slice(start * span, (end + 1) * span).some((s) => s.melody))
+    }
+  }
 })
 test('versions and excerpts preserve alignment across sources', () => {
   for (const id of [...Array.from({ length: 12 }, (_, i) => i), 1516, 1412, 4176, 3749]) {

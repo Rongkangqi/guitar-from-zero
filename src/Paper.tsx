@@ -103,12 +103,29 @@ type Mark = {
   flags: number
   dot: boolean
 }
-function rhythm(music: Score, bar: number, width: number) {
+function rhythm(music: Score, bar: number, width: number, triplets: boolean) {
   const { steps, beats, division } = music
   const count = beats * division
   const start = bar * count
   const unit = (width - 31) / count
   const marks: Mark[] = []
+  // Each group of three equal eighths spans one quarter-note beat.
+  if (triplets) {
+    for (let i = 0; i < count; i += division / 3) {
+      const step = steps[start + i]
+      marks.push({
+        index: start + i,
+        step,
+        x: 25 + i * unit,
+        length: 2,
+        flags: 1,
+        rest: step.label === '.',
+        tied: false,
+        dot: false,
+      })
+    }
+    return { marks, unit }
+  }
   // Quantities are in sixteenths. Split unsupported values, sustaining across the split.
   for (let n = start; n < start + count;) {
     const head = n
@@ -172,7 +189,8 @@ const Measure = memo(function Measure({
   const count = beats * division
   const start = bar * count
   const number = sheet.offset + bar + 1
-  const { marks, unit } = rhythm(music, bar, width)
+  const triplets = sheet.triplets?.includes(bar) ?? false
+  const { marks, unit } = rhythm(music, bar, width, triplets)
   const outside = bar < range[0] || bar > range[1]
   const diagrams: { x: number; name: string }[] = []
   for (let j = 0; j < count; j++) {
@@ -232,16 +250,15 @@ const Measure = memo(function Measure({
           !!chordOf(s) &&
           sheet.mode !== '原版练习' &&
           shapes[chordOf(s)!][0][6 - p.string] === String(p.fret)
+        const beat = triplets
+          ? Math.floor((index - start) / division) + 1 + ['', '⅓', '⅔'][k % 3]
+          : (index - start) / division + 1
         return (
           <g
             key={index}
             transform={`translate(${x} 0)`}
             className={'paper-note' + (active ? ' sounding' : '')}
-            {...action(
-              `第 ${number} 小节 第 ${(index - start) / division + 1} 拍 ${label}`,
-              () => seek(index),
-              locked,
-            )}
+            {...action(`第 ${number} 小节 第 ${beat} 拍 ${label}`, () => seek(index), locked)}
           >
             <title>{label}</title>
             {active && (
@@ -338,10 +355,18 @@ const Measure = memo(function Measure({
                 )}
                 {fingers && !m.tied && !s.chord && (
                   <text fontSize="14" fontFamily="Georgia,serif" fontStyle="italic" y={stem + 19}>
-                    {s.notes.map((p) => hand[p.string]).join('')}
+                    {s.picking ?? s.notes.map((p) => hand[p.string]).join('')}
                   </text>
                 )}
               </>
+            )}
+            {triplets && k % 3 === 1 && (
+              <g className="triplet">
+                <rect className="note-mask" x="-4.5" y={stem - 17} width="9" height="13" fill="white" />
+                <text y={stem - 6} fontSize="13" fontWeight="bold" fontStyle="italic">
+                  3
+                </text>
+              </g>
             )}
             {m.dot && <circle cx="6.5" cy={rest ? top + 32 : stem - 4} r="1.9" />}
             <rect
@@ -456,7 +481,7 @@ export function Paper(props: PaperProps) {
     return () => observer.disconnect()
   }, [])
   const columns = printing ? 4 : focus ? 1 : width < 466 ? 1 : width < 690 ? 2 : width < 914 ? 3 : 4
-  const barWidth = music.beats === 4 ? 247 : music.beats === 3 ? 222 : 200
+  const barWidth = printing && sheet.sections ? 286 : music.beats === 4 ? 247 : music.beats === 3 ? 222 : 200
   const count = Math.ceil((end - first) / columns)
   const height = stem + (fingers ? 31 : 17)
   const mixed = !digits && !['单音旋律', '原版练习'].includes(sheet.mode)
@@ -466,6 +491,7 @@ export function Paper(props: PaperProps) {
         <div className="paper-header">
           <div className="paper-heading">
             <h2>{music.title}</h2>
+            {sheet.subtitle && <div>{sheet.subtitle}</div>}
             <div>{sheet.artist}</div>
           </div>
           <div className="paper-key">
@@ -473,7 +499,7 @@ export function Paper(props: PaperProps) {
               Key = {sheet.key}　{music.beats}/4
             </div>
             <div>
-              ♩ = {music.bpm}　Capo = {sheet.capo}
+              ♩ = {music.bpm}　{sheet.sections ? '标准调弦' : 'Capo = ' + sheet.capo}
             </div>
           </div>
           <div className="paper-credit">
@@ -491,7 +517,14 @@ export function Paper(props: PaperProps) {
             {fingers ? '　p 拇指　i 食指　m 中指　a 无名指' : ''}
             {!!props.cues?.length && '　歌词后的横线表示拖长'}
           </span>
-          {sheet.capo > 0 && <span>谱中品位从变调夹起算 · 示范不夹</span>}
+          {sheet.triplets && <span>横梁上的 3 表示一拍均匀拨三次</span>}
+          {sheet.capo > 0 && (
+            <span>
+              {sheet.sections
+                ? `跟示范不夹 · 跟原调夹第 ${sheet.capo} 品`
+                : '谱中品位从变调夹起算 · 示范不夹'}
+            </span>
+          )}
         </div>
       )}
       {bars(count).map((r) => {
@@ -503,8 +536,10 @@ export function Paper(props: PaperProps) {
         const firstTick = (start + sheet.offset) * span
         const words = props.cues?.filter((c) => c.at >= firstTick && c.at < firstTick + n * span) ?? []
         const last = start + n === music.measures
-        const section =
-          sheet.entry && sheet.entry > 0
+        const marker = sheet.sections?.find((s) => s.start >= start && s.start < start + n)
+        const section = marker
+          ? marker.name + ' · 第 ' + (marker.start + 1) + '–' + (marker.end + 1) + ' 小节'
+          : sheet.entry && sheet.entry > 0
             ? start + sheet.offset === 0
               ? '前奏'
               : sheet.entry >= start + sheet.offset && sheet.entry < start + n + sheet.offset
@@ -520,7 +555,13 @@ export function Paper(props: PaperProps) {
             aria-label={`第 ${start + sheet.offset + 1} 至 ${start + n + sheet.offset} 小节`}
           >
             {section && (
-              <text x="1" y="15" textAnchor="start" fontWeight="bold" fontSize="16">
+              <text
+                x={marker ? 1 + (marker.start - start) * barWidth : 1}
+                y="15"
+                textAnchor="start"
+                fontWeight="bold"
+                fontSize="16"
+              >
                 {section}
               </text>
             )}

@@ -404,15 +404,18 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
       window.removeEventListener('afterprint', after)
     }
   }, [])
-  function turnPage(bar: number) {
-    if (bar < range[0] || bar > range[1]) setRange([0, measures - 1])
-    setAnchor(null)
-    jump(bar)
+  function scrollToBar(bar: number) {
     if (sheet)
       requestAnimationFrame(() => {
         const row = tab.current?.querySelector(`[data-measure="${bar}"]`)?.closest('svg')
         if (row) row.scrollIntoView({ block: 'center' })
       })
+  }
+  function turnPage(bar: number) {
+    if (bar < range[0] || bar > range[1]) setRange([0, measures - 1])
+    setAnchor(null)
+    jump(bar)
+    scrollToBar(bar)
   }
   function jump(bar: number) {
     stop()
@@ -532,11 +535,42 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
                 <option value="backing">只听伴奏</option>
               </select>
             )}
-            {!focus && !!sheet.entry && sheet.entry >= offset && sheet.entry < offset + measures && (
-              <button disabled={withMic} onClick={() => turnPage(sheet.entry! - offset)}>
-                跳到主旋律
-              </button>
+            {!focus && sheet.sections && (
+              <select
+                aria-label="分段练习"
+                disabled={withMic}
+                value={
+                  sheet.sections.find((s) => s.start === range[0] && s.end === range[1])?.start ??
+                  (range[0] === 0 && range[1] === measures - 1 ? -1 : -2)
+                }
+                onChange={(e) => {
+                  const section = sheet.sections?.find((s) => s.start === Number(e.target.value))
+                  setAnchor(null)
+                  setLoop(!!section)
+                  selectBars(section?.start ?? 0, section?.end ?? measures - 1)
+                  scrollToBar(section?.start ?? 0)
+                }}
+              >
+                <option value={-1}>分段练习 · 全谱</option>
+                <option value={-2} disabled hidden>
+                  自选小节
+                </option>
+                {sheet.sections.map(({ name, start, end }) => (
+                  <option key={start} value={start}>
+                    {name} · {start + 1}–{end + 1} 小节
+                  </option>
+                ))}
+              </select>
             )}
+            {!focus &&
+              !sheet.sections &&
+              !!sheet.entry &&
+              sheet.entry >= offset &&
+              sheet.entry < offset + measures && (
+                <button disabled={withMic} onClick={() => turnPage(sheet.entry! - offset)}>
+                  跳到主旋律
+                </button>
+              )}
           </>
         )}
         {(!sheet || more || focus || withMic || loop) && (

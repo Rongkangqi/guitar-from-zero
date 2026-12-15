@@ -269,7 +269,7 @@ function DownloadedScore({ track }: { track: Track }) {
           )}
         </div>
       </div>
-      <Player key={Number(passage) + mode} {...version} singing={singing} />
+      <Player key={Number(passage) + mode} {...version} singing={track.instrumental ? undefined : singing} />
       {singing.source && singing.visible && (
         <p className="sources">
           歌词 · {singing.source}

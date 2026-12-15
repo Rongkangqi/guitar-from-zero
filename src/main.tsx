@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChartNoAxesColumn, ChevronRight, Menu, Search, X } from 'lucide-react'
 import { lessons, stages } from './course.ts'
-import { catalog, keywords, tracks } from './library.ts'
+import { catalog, keywords, matchesSearch, tracks } from './library.ts'
 import { Song, Songs } from './LibraryView.tsx'
 import { dayKey, Page, read, save, useSaved } from './common.tsx'
 import { Home, Lesson, Progress, Stage, StageCards, Theory } from './Home.tsx'
@@ -36,15 +36,7 @@ function SearchBox({ close }: { close: () => void }) {
     ref.current?.showModal()
   }, [])
   const matches = term.trim()
-    ? entries
-        .filter(([name, , , sub]) =>
-          term
-            .trim()
-            .toLowerCase()
-            .split(/\s+/)
-            .every((part) => (name + sub).toLowerCase().includes(part)),
-        )
-        .slice(0, 60)
+    ? entries.filter(([name, , , sub]) => matchesSearch(name + ' ' + sub, term)).slice(0, 60)
     : entries.slice(0, 7)
   return (
     <dialog

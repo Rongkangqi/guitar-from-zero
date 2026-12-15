@@ -1,5 +1,13 @@
 拾弦 GuitarLab · 曲谱来源
 
+器乐练习编配
+《圣诞快乐，劳伦斯先生》Merry Christmas Mr. Lawrence
+作曲：坂本龙一（Ryuichi Sakamoto）。拾弦为吉他练习重新编排段落、指法和伴奏，简化了反复与和声。原作权利归原权利人所有。
+作品介绍：https://enc.piano.or.jp/en/musics/18613
+主题音程核对：https://ocarinatabs.com/songs/merry-christmas-mr-lawrence
+节奏核对：Igor Kratovic 钢琴编配，https://static1.squarespace.com/static/63bbcc6f3545291f92147f1c/t/656f94996bb0735a5328e2f4/1701811353148/Merry%2BChristmas%2C%2BMr.%2BLawrence.pdf
+曲式和和声参考：https://www.musicradar.com/artists/we-never-wanted-david-to-write-the-score-it-would-have-been-a-cliche-why-ryuichi-sakamotos-spellbinding-theme-from-merry-christmas-mr-lawrence-remains-so-captivating
+
 实录音色
 民谣吉他、古典吉他、钢琴使用 Meta Platforms, Inc. 的 Meta Steel Guitar、Meta Nylon Guitar、Meta Piano。
 https://github.com/facebookincubator/Meta-open-sound/tree/514c926efecdb3c7812bf00eedf8e5c8d61dd681/systems/instruments

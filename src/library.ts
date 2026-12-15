@@ -11,6 +11,8 @@ export type Track = {
   measures: number
   beats: number
   alias?: string
+  keywords?: string
+  instrumental?: boolean
   chords?: string[]
   capo?: number
 }
@@ -37,16 +39,26 @@ const starters: Track[] = songs.map((s, id) => ({
   genre: ['民谣', '经典', '经典', '民谣', '经典', '民谣', '经典', '民谣', '流行', '流行', '经典', '民谣'][id],
   level: [2, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1][id],
   chords: s.chords.length >= 2 ? s.chords : undefined,
+  ...(s.arrangement && {
+    artist: s.arrangement.artist,
+    alias: s.arrangement.alias,
+    keywords: s.arrangement.keywords,
+    instrumental: true,
+    level: 2,
+    genre: '经典',
+    chords: [...new Set(s.arrangement.harmony)],
+  }),
 }))
 const featured = [
-  1346, 1516, 1412, 4176, 1220, 3749, 1227, 1330, 1687, 4123, 1580, 1757, 4275, 1526, 1761, 1428, 0, 1, 2, 3,
-  4, 5, 6, 7, 8, 9, 10, 11, 4315, 1791, 1317, 1867, 3972, 4270, 1641, 1292, 1035, 1714,
+  12, 1346, 1516, 1412, 4176, 1220, 3749, 1227, 1330, 1687, 4123, 1580, 1757, 4275, 1526, 1761, 1428, 0, 1, 2,
+  3, 4, 5, 6, 7, 8, 9, 10, 11, 4315, 1791, 1317, 1867, 3972, 4270, 1641, 1292, 1035, 1714,
 ]
 export const tracks = new Map<number, Track>([...starters, ...imported].map((t) => [t.id, t]))
 const ordered = [...new Set([...featured, ...tracks.keys()])]
 export const catalog = ordered.flatMap((id) => tracks.get(id) ?? [])
 export function styles(track: Track) {
   const modes = ['指弹', '单音旋律']
+  if (track.instrumental) return modes
   if (track.capo !== undefined) modes.push('分解和弦', '扫弦伴奏')
   else if (track.chords) modes.push('扫弦伴奏')
   else if ([0, 7, 11].includes(track.id)) modes.push('原版练习')
@@ -56,14 +68,26 @@ export function styleOf(track: Track) {
   return styles(track).join(' / ')
 }
 export function keywords(track: Track) {
-  return [track.title, track.artist, track.alias, track.genre, styleOf(track), songs[track.id]?.hint]
+  return [
+    track.title,
+    track.artist,
+    track.alias,
+    track.keywords,
+    track.genre,
+    styleOf(track),
+    songs[track.id]?.hint,
+  ]
     .join(' ')
     .toLowerCase()
 }
-export function matchTrack(track: Track, term: string) {
-  const words = term.toLowerCase().trim().split(/\s+/)
-  const haystack = keywords(track)
+const normalize = (text: string) => text.toLowerCase().replace(/[.,，。()（）]/g, '')
+export function matchesSearch(text: string, term: string) {
+  const words = normalize(term).trim().split(/\s+/)
+  const haystack = normalize(text)
   return words.every((key) => haystack.includes(key))
+}
+export function matchTrack(track: Track, term: string) {
+  return matchesSearch(keywords(track), term)
 }
 
 // Pick a genuine eight-bar passage. Prefer repeated, playable progressions with

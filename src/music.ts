@@ -1,3 +1,5 @@
+import { lawrence } from './lawrence.ts'
+
 export const tuning = [40, 45, 50, 55, 59, 64]
 export const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 export const noteName = (midi: number) => names[midi % 12] + (Math.floor(midi / 12) - 1)
@@ -62,6 +64,7 @@ export type Step = {
   up?: boolean
   melody?: Position
   hold?: number
+  picking?: string
 }
 export type Score = {
   title: string
@@ -119,7 +122,7 @@ export const strum = (progression: string, pattern = 'd - d u - u d u') =>
     .map((chord) => pattern.replace(/[du]/g, (stroke) => (stroke === 'd' ? chord : '^' + chord)))
     .join('|')
 
-export const songs = [
+export const songs: (Score & { arrangement?: typeof lawrence })[] = [
   score(
     '晴日来信',
     80,
@@ -205,4 +208,8 @@ export const songs = [
     '53+10 30 21 30|52+13 30 23 30|50+10 32 21 32|60+20 30 42 30|43+21 32 11 32|42+10 30 21 30|63+23 30 20 30|53+21 - C -',
     '原创指弹 · 低声部从 C、B 到 A。拇指和中指或无名指一起拨，听低音和旋律能否分开。',
   ),
+  {
+    ...score(lawrence.title, lawrence.bpm, lawrence.melody, lawrence.hint, 4, 6),
+    arrangement: lawrence,
+  },
 ]
