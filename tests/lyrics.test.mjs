@@ -63,6 +63,15 @@ test('LRC repeats, metadata and offsets preserve syllables and ignore credits', 
   )
   assert.deepEqual(rows[0].words, ['慢', '慢', '弹'])
 })
+test('importing a short LRC excerpt does not spread its final line over the whole song', () => {
+  const cues = alignLyrics(
+    tracks.get(1516),
+    partFor(1516),
+    parseLyrics('[00:29.40]练习弹唱\n[00:32.70]跟着节奏'),
+  )
+  assert.equal(cues.length, 8)
+  assert.ok(cues.every((c) => c.at >= 128 && c.at < 160))
+})
 test('recording intro is aligned to the vocal staff, independent of guitar playing style', () => {
   const track = tracks.get(1412),
     part = partFor(1412)

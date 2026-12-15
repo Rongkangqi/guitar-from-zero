@@ -210,11 +210,17 @@ export function alignLyrics(track: Track, part: Part, lines: LyricLine[], fromSe
       starts.push(Math.max(at, prior + 1))
     }
     for (const [line, l] of lines.entries()) {
+      const n = l.words.length
       const start = starts[line],
-        stop = starts[line + 1] ?? end
+        stop = Math.min(starts[line + 1] ?? end, start + bar + n * 8)
       const attacks = notes.filter((v) => v > start && v < stop)
       attacks.unshift(start)
-      const n = l.words.length
+      // Partial LRCs can stop mid-song. Do not stretch a short line over the
+      // remaining verses, or hold it across an instrumental break.
+      const gap = attacks.findIndex((at, i) => i > 0 && at - attacks[i - 1] >= bar)
+      if (gap > 0) attacks.length = gap
+      if (attacks.length > Math.ceil(n * 1.6) || line === lines.length - 1)
+        attacks.length = Math.min(n, attacks.length)
       // A repeated chorus or a spoken ending can be absent from the melody track.
       if (attacks.length < n) {
         const limit = Math.min(stop, start + Math.max(n * 3, (attacks.at(-1) ?? start) - start + 2))
