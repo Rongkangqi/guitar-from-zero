@@ -11,7 +11,7 @@ import {
 } from './instruments.ts'
 
 export function InstrumentSelect() {
-  const { name, phase } = useSyncExternalStore(watchInstrument, instrumentState)
+  const { name, phase, quick } = useSyncExternalStore(watchInstrument, instrumentState)
   useEffect(preloadInstrument, [])
   const loading = phase === 'loading' || phase === 'idle'
   const failed = phase === 'fallback'
@@ -22,7 +22,12 @@ export function InstrumentSelect() {
       ? '暂时使用合成音'
       : '实录音色 · ' + namesByInstrument[name]
   return (
-    <div className="instrument" data-sound={name} data-status={phase}>
+    <div
+      className="instrument"
+      data-sound={name}
+      data-status={phase}
+      data-bank={phase === 'ready' ? (quick ? 'quick' : 'full') : undefined}
+    >
       <label title={title}>
         <Icon size={16} className={loading ? 'bank-loading' : ''} aria-hidden="true" />
         <select

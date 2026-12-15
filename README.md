@@ -29,6 +29,8 @@
 
 民谣吉他、古典吉他和立式钢琴选自 [Meta Open Sound](https://github.com/facebookincubator/Meta-open-sound/tree/main/systems/instruments)，电吉他来自 [FreePats FSBS Clean #1](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html)。选用的乐器采样均为 CC0。吉他按弦位和音高选择录音，民谣与古典吉他还区分轻拨和常规弹奏。相邻品位在播放时变调。每次仅加载选中的音色，加载失败时暂用合成音，可在音色菜单旁重试。
 
+每个音色先下载约 200 KB 的实录样本开始播放，再在后台补全其他音区和力度。完整包下载中断时仍可用首批采样练习。
+
 音源随仓库发布。若要重新生成，使用 Python 3.10+、requests、numpy、scipy、FFmpeg 和支持 7z 的 bsdtar（命令名 tar），运行 `python scripts/build_instruments.py ../instrument-source`。脚本将原始素材保存在指定缓存目录内，校准音高、统一起音与响度，写入 `public/sounds/` 和 `src/banks.json`。
 - 学习进度、练习时间、速度偏好、伴奏和弦与收藏用 localStorage 保存。更换设备或清除本地数据后需重新记录。
 

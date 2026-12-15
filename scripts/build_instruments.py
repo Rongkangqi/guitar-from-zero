@@ -16,6 +16,7 @@ META = "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/514c
 FREEPATS = "https://github.com/freepats/electric-guitar-FSBS-clean/releases/download/2026-08-07/EGuitarFSBS-clean-bridge-small-SFZ+FLAC-20260807.7z"
 RATE = 32000
 SECONDS = 4
+QUICK_SECONDS = 3
 NOTES = "C Cs D Ds E F Fs G Gs A As B".split()
 STRINGS = ["HighE", "B", "G", "D", "A", "LowE"]
 OPEN = [64, 59, 55, 50, 45, 40]
@@ -148,7 +149,7 @@ def main():
     source = parser.parse_args().cache.resolve()
     dest = ROOT / "public" / "sounds"
     dest.mkdir(exist_ok=True, parents=True)
-    index = {}
+    index, quick = {}, {}
     for name in ["steel", "nylon", "electric", "piano"]:
         records = electric_sources(source) if name == "electric" else meta_sources(source, name)
         with ThreadPoolExecutor(max_workers=4) as pool:
@@ -160,8 +161,32 @@ def main():
                         "-ar", str(RATE), "-i", "-", "-codec:a", "libmp3lame", "-b:a", "96k",
                         "-map_metadata", "-1", path], input=data, check=True)
         print(name, len(records), path.stat().st_size, flush=True)
+        # A small set of real notes starts playing before the full string and
+        # velocity layers finish downloading. Reference the full map by index.
+        if name == "electric":
+            pitches = [41, 45, 52, 55, 59, 64, 71, 80, 85]
+        elif name == "piano":
+            pitches = list(range(40, 85, 6))
+        else:
+            pitches = OPEN + [69, 76, 82]
+        quick[name] = []
+        clips = []
+        for pitch in pitches:
+            ix = min(range(len(layers)), key=lambda i:
+                abs(index[name][i][0] - pitch) +
+                (8 if pitch in OPEN and index[name][i][1] not in (0, OPEN.index(pitch) + 1) else 0) +
+                (1 if index[name][i][2] != int(name == "nylon") else 0))
+            quick[name].append(ix)
+            clip = layers[ix][0][:QUICK_SECONDS*RATE].copy()
+            clip[-RATE//4:] *= np.linspace(1, 0, RATE//4)
+            clips.append(clip.tobytes())
+        small = dest / f"{name}-quick-1.mp3"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ac", "1",
+                        "-ar", str(RATE), "-i", "-", "-codec:a", "libmp3lame", "-b:a", "64k",
+                        "-map_metadata", "-1", small], input=b"".join(clips), check=True)
     (ROOT / "src" / "banks.json").write_text(json.dumps(
-        dict(seconds=SECONDS, sampleRate=RATE, banks=index)) + "\n", encoding="utf8")
+        dict(seconds=SECONDS, quickSeconds=QUICK_SECONDS, sampleRate=RATE, banks=index,
+             quick=quick)) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":

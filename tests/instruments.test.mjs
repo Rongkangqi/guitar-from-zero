@@ -23,6 +23,18 @@ test('steel is the initial instrument and MP3 regions fit the manifest', () => {
     }
   }
 })
+test('each starter bank covers the fingerboard without a full download', () => {
+  for (const name of instruments) {
+    const bytes = readFileSync(new URL(`../public/sounds/${name}-quick-1.mp3`, import.meta.url))
+    assert.ok(bytes.length < 230000)
+    assert.ok(Math.abs(bytes.length - 8000 * data.quickSeconds * data.quick[name].length) < 2000)
+    for (let midi = 40; midi <= 82; midi++) {
+      const sample = regionFor(name, midi, undefined, false, true)
+      assert.ok(Math.abs(sample.root - midi) <= 4)
+      assert.ok(sample.offset >= 0 && sample.offset < data.quick[name].length * data.quickSeconds)
+    }
+  }
+})
 test('guitars retain string identity, soft notes and plucked open strings', () => {
   for (const name of ['steel', 'nylon']) {
     for (const [index, open] of tuning.entries()) {

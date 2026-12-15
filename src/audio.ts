@@ -1,12 +1,5 @@
 import { frequency, midiOf, type Position, type Step } from './music.ts'
-import {
-  currentBank,
-  instrumentReady,
-  instrumentState,
-  preloadInstrument,
-  regionFor,
-  sampleSeconds,
-} from './instruments.ts'
+import { currentBank, instrumentReady, instrumentState, preloadInstrument, regionFor } from './instruments.ts'
 
 let context: AudioContext
 const samples = new Map<number, AudioBuffer>()
@@ -77,12 +70,12 @@ export function pluck(
     let offset = 0
     if (bank) {
       const soft = touch === 'soft' || (bank.name === 'nylon' && touch !== 'strum')
-      const region = regionFor(bank.name, midi, string, soft)
+      const region = regionFor(bank.name, midi, string, soft, bank.quick)
       node.buffer = bank.buffer
       node.playbackRate.value = region.rate
       offset = region.offset
       // Bound playback in source time too, even when retuning the reference tone.
-      duration = Math.min(duration, (sampleSeconds - 0.045) / region.rate)
+      duration = Math.min(duration, (bank.seconds - 0.045) / region.rate)
     } else node.buffer = fallbackGuitar(midi)
     const volume = ctx.createGain()
     const end = when + Math.max(0.025, duration)
@@ -90,7 +83,7 @@ export function pluck(
     volume.gain.setValueAtTime(gain, Math.max(when, end - 0.045))
     volume.gain.linearRampToValueAtTime(0, end)
     node.connect(volume).connect(ctx.destination)
-    if (bank) node.start(when, offset, sampleSeconds - 0.025)
+    if (bank) node.start(when, offset, bank.seconds - 0.025)
     else node.start(when)
     node.stop(end + 0.005)
   }
