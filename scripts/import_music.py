@@ -295,7 +295,8 @@ def pop_lead(raw, times, offset, length, capo):
     for i in range(1, length - 1):
         if result[i] == "." and result[i - 1] != "." and isinstance(result[i + 1], int):
             result[i] = "-"
-    return encode_lead(result), intro or 0
+    vocal = sorted({a for channel, a, _, _ in notes if channel == 0})
+    return encode_lead(result), intro or 0, vocal
 
 
 def pop_entries(archive):
@@ -352,8 +353,15 @@ def pop_entries(archive):
         key = max(rows("key_audio"), key=lambda r: float(r[1]) - float(r[0]))[2]
         root, kind = key.split(":")
         key = root + ("m" if kind == "min" else "")
-        lead, intro = pop_lead(archive.read(f"POP909/{number}/{number}.mid"), times,
-                               offset, len(labels) * 4, capo)
+        lead, intro, vocal = pop_lead(archive.read(f"POP909/{number}/{number}.mid"), times,
+                                      offset, len(labels) * 4, capo)
+        # Preserve original recording times independent of practice tempo or capo.
+        # Include partial bars padded on the left and the boundary after the last bar.
+        grid = []
+        for beat in range(0, len(labels)+1, beats):
+            j = beat - offset
+            edge = max(0, min(j, len(times)-1))
+            grid.append(round((times[edge] + (j - edge) * period) * 1000))
         yield dict(
             id=1000 + int(number),
             title=title,
@@ -365,10 +373,10 @@ def pop_entries(archive):
             beats=beats,
             measures=len(bars),
             chords=distinct,
-        ), "|".join(bars), dict(key=key, lead=lead, entry=intro // (beats * 4))
+        ), "|".join(bars), dict(key=key, lead=lead, entry=intro // (beats * 4), grid=grid, vocal=vocal)
 
 
-def melody_bar(bar, size, first, harmony):
+def melody_bar(bar, size, first, harmony, verses):
     # Keep the lead voice, quantize to eighth notes and left-pad a short pickup.
     offset = 0
     events = []
@@ -400,7 +408,7 @@ def melody_bar(bar, size, first, harmony):
                 + PITCHES.index(pitch.findtext("step"))
                 + int(pitch.findtext("alter", "0"))
             )
-        events.append((start, offset, midi, node.find("tie[@type='stop']") is not None))
+        events.append((start, offset, midi, node.find("tie[@type='stop']") is not None, node))
     shift = max(0, size * 128 - events[-1][1]) if first and events else 0
     names = [None] * size
     for start, chord in changes:
@@ -408,8 +416,18 @@ def melody_bar(bar, size, first, harmony):
     for name in names:
         harmony.append(name or (harmony[-1] if harmony else "."))
     slots = ["."] * size
-    for begin, end, note, tie in events:
+    for begin, end, note, tie, node in events:
         a, b = (begin + shift + 64) // 128, (end + shift + 64) // 128
+        if note is not None and 0 <= a < size:
+            for word in node.findall("lyric"):
+                text = "".join(t.text or "" for t in word.findall("text")).strip()
+                if not text:
+                    continue
+                if word.findtext("syllabic") in ("begin", "middle"):
+                    text += "-"
+                line = verses[word.get("number", "1")]
+                slot = 2 * (len(harmony) - size + a)
+                line[slot] = (line.get(slot, "") + " " + text).strip()
         if note is None or b <= a or a >= size:
             continue
         slots[a] = "-" if tie else note
@@ -444,7 +462,8 @@ def anthology_entries(archive, metadata):
             continue
         measures = song.findall("part/measure")
         harmony = []
-        slots = [melody_bar(m, size, j == 0, harmony) for j, m in enumerate(measures)]
+        verses = defaultdict(dict)
+        slots = [melody_bar(m, size, j == 0, harmony, verses) for j, m in enumerate(measures)]
         notes = [n for bar in slots for n in bar if isinstance(n, int)]
         if len(notes) < 12 or len(notes) < 0.73 * len(song.findall(".//note/pitch")):
             continue
@@ -497,7 +516,7 @@ def anthology_entries(archive, metadata):
         key = PITCHES[pitch] + ("m" if minor else "")
         lead = encode_lead([v for bar in slots for v in bar])
         assert any(v != "." for v in harmony)
-        yield row, tab, dict(key=key, lead=lead, harmony=" ".join(harmony))
+        yield row, tab, dict(key=key, lead=lead, harmony=" ".join(harmony), verses=list(verses.values()))
 
 
 def main():
@@ -522,7 +541,9 @@ def main():
     voices = ROOT / "src" / "parts"
     voices.mkdir(exist_ok=True)
     for group, tracks in parts.items():
-        (voices / f"{group}.json").write_text(json.dumps(tracks, indent=2) + "\n", encoding="utf8")
+        lines = [json.dumps(str(i)) + ": " + json.dumps(part, ensure_ascii=False, separators=(",", ":"))
+                 for i, part in tracks.items()]
+        (voices / f"{group}.json").write_text("{\n  " + ",\n  ".join(lines) + "\n}\n", encoding="utf8")
     for group, tracks in groups.items():
         (output / f"{group}.json").write_text(json.dumps(tracks, indent=2) + "\n", encoding="utf8")
     lines = [json.dumps(row, ensure_ascii=False) for row in catalog]

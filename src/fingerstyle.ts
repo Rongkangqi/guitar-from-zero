@@ -1,7 +1,15 @@
 import { arrange, selectPassage, type Track } from './library.ts'
 import { chordNotes, midiOf, score, songs, tuning, type Position, type Score, type Step } from './music.ts'
 
-export type Part = { key: string; lead: string; harmony?: string; entry?: number }
+export type Part = {
+  key: string
+  lead: string
+  harmony?: string
+  entry?: number
+  grid?: number[]
+  vocal?: number[]
+  verses?: Record<string, string>[]
+}
 export type Edition = {
   artist: string
   mode: string
@@ -162,6 +170,20 @@ export function edition(track: Track, data: SongData, mode: string, passage = fa
       const name = harmonies[start + (i * division) / music.division]
       if (name !== '.') s.harmony = name
     })
+    // Move the lyric cursor on off-beats without adding guitar attacks.
+    const subdivisions = 4 / music.division
+    music = {
+      ...music,
+      division: 4,
+      steps: music.steps.flatMap((s) => [
+        s,
+        ...Array.from({ length: subdivisions - 1 }, () => ({
+          notes: [],
+          label: s.label === '.' ? '.' : '-',
+          harmony: s.harmony,
+        })),
+      ]),
+    }
   } else {
     const base = songs[track.id] ?? arrange(track, tab)
     const steps = base.steps.map((s, i) => {

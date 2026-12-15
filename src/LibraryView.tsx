@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { Page, read, useSaved } from './common.tsx'
 import { Player } from './Player.tsx'
+import { useSinging } from './Singing.tsx'
 import { catalog, matchTrack, styleOf, styles, tracks, type Track } from './library.ts'
 import { edition, localData, type Part, type SongData } from './fingerstyle.ts'
 import { levels } from './training.ts'
@@ -195,6 +196,7 @@ export function Songs() {
           华语歌曲取自 Music X Lab 的 POP909 旋律、间奏、节拍与和弦数据。传统曲目选自 David Berger 与 Chuck
           Israels 的 The Public Domain Song
           Anthology。指弹练习版由程序简化旋律并编配低音，速度和难度为练习建议。
+          启用歌词时，浏览器会用曲名和歌手向 LRCLIB 查询华语歌词，匹配结果和自动对字可能有误差。
           <a href="./credits.txt" target="_blank" rel="noreferrer">
             {' '}
             查看来源与许可 ↗
@@ -214,6 +216,7 @@ function DownloadedScore({ track }: { track: Track }) {
   const modes = styles(track)
   const [mode, pick] = useState(modes.includes(lastFilters.style) ? lastFilters.style : '指弹')
   const isPop = track.capo !== undefined
+  const singing = useSinging(track, data?.part)
   useEffect(() => {
     if (local) return
     let active = true
@@ -266,7 +269,21 @@ function DownloadedScore({ track }: { track: Track }) {
           )}
         </div>
       </div>
-      <Player key={Number(passage) + mode} {...version} />
+      <Player key={Number(passage) + mode} {...version} singing={singing} />
+      {singing.source && singing.visible && (
+        <p className="sources">
+          歌词 · {singing.source}
+          {singing.remote && !singing.custom && (
+            <>
+              　
+              <a href="https://lrclib.net/" target="_blank" rel="noreferrer">
+                查看来源 ↗
+              </a>
+              　字位按旋律估算，可在「歌词」里微调。
+            </>
+          )}
+        </p>
+      )}
       {!local && (
         <p className="sources">
           {isPop

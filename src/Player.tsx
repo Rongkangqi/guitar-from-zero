@@ -22,6 +22,7 @@ import { bars, describe, midiOf, noteName, type Score, type Position } from './m
 import { audio, clock, microphone, midiFromHz, playNotes, ringTime, tick, fingerNotes } from './audio.ts'
 import { Board, ChordGuide, formatTime, MicButton, pad, Speed, useMic, useSaved } from './common.tsx'
 import { Paper } from './Paper.tsx'
+import { SingRibbon, type Singing } from './Singing.tsx'
 import type { Edition } from './fingerstyle.ts'
 
 function Recorder({ onStart }: { onStart: () => void }) {
@@ -224,7 +225,7 @@ function Coach({
   )
 }
 
-export function Player({ music, sheet }: { music: Score; sheet?: Edition }) {
+export function Player({ music, sheet, singing }: { music: Score; sheet?: Edition; singing?: Singing }) {
   const { steps, beats, measures, division } = music
   const [digits, setDigits] = useSaved('paper-digits', false)
   const [fingers, setFingers] = useSaved('paper-fingers', false)
@@ -423,7 +424,8 @@ export function Player({ music, sheet }: { music: Score; sheet?: Edition }) {
       : tab.current?.children[currentBar - firstVisible]
     if (!bar) return
     const rect = bar.getBoundingClientRect()
-    if (rect.bottom > window.innerHeight - 20 || rect.top < (sheet ? 90 : 5))
+    const toolbar = tab.current?.closest('.sheet-player')?.querySelector('.controls')
+    if (rect.bottom > window.innerHeight - 20 || rect.top < (toolbar?.clientHeight ?? 0) + 5)
       bar.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [currentBar, playing, withMic, focus, firstVisible, sheet])
   const details =
@@ -552,6 +554,27 @@ export function Player({ music, sheet }: { music: Score; sheet?: Edition }) {
             )}
           </>
         )}
+        {singing && (
+          <SingRibbon
+            sing={singing}
+            bar={beats * 4}
+            now={offset * beats * 4 + (pos * 4) / division}
+            start={offset * beats * 4}
+            end={(offset + measures) * beats * 4}
+            locked={withMic}
+            seek={(at) => {
+              const i = Math.max(0, Math.floor(((at - offset * beats * 4) * division) / 4))
+              seek(i)
+              if (!focus)
+                requestAnimationFrame(() =>
+                  tab.current
+                    ?.querySelector(`[data-measure="${Math.floor(i / perBar)}"]`)
+                    ?.closest('svg')
+                    ?.scrollIntoView({ block: 'center' }),
+                )
+            }}
+          />
+        )}
       </div>
       {(!sheet || more || anchor !== null || range[0] > 0 || range[1] < measures - 1) && (
         <div className="range inline">
@@ -665,6 +688,7 @@ export function Player({ music, sheet }: { music: Score; sheet?: Edition }) {
             {...{
               music,
               sheet,
+              cues: singing?.cues,
               first: focus && !printing ? currentBar : firstVisible,
               end: focus && !printing ? currentBar + 1 : lastVisible,
               range,

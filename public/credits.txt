@@ -1,5 +1,12 @@
 拾弦 GuitarLab · 曲谱来源
 
+歌词与字形
+传统曲集的音节和歌词来自下列 MusicXML 文件，入门练习使用童谣和拾弦练唱词。
+启用歌词后，华语曲目在浏览器中按曲名和歌手查询 LRCLIB，所获歌词由对应权利人享有。
+https://lrclib.net/docs
+简体字形转换使用 opencc-js 和 opencc-data，许可见 opencc-licenses.txt。
+https://github.com/nk2028/opencc-js
+
 1. The Public Domain Song Anthology
 David Berger and Chuck Israels, University of Virginia Dataverse.
 https://doi.org/10.18130/V3/C4RD06

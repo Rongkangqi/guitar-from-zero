@@ -1,0 +1,178 @@
+.sing-ribbon,
+.sing-line,
+.sing-current {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.sing-ribbon {
+  flex-basis: 100%;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  line-height: 1.45;
+}
+.sing-line {
+  flex: 1;
+  justify-content: space-between;
+}
+.sheet-player .sing-ribbon .sing-open {
+  padding: 4px 10px;
+  font-size: 13px;
+  min-height: 30px;
+  flex-shrink: 0;
+}
+.sheet-player .sing-ribbon :is(.sing-current, .sing-empty, .sing-next) {
+  border: 0;
+  background: transparent;
+  min-height: 30px;
+  min-width: 0;
+  padding: 2px 0;
+  color: var(--text);
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  justify-content: flex-start;
+}
+.sheet-player .sing-ribbon .sing-current {
+  font-weight: 600;
+  gap: 10px;
+}
+.sheet-player .sing-ribbon .sing-next,
+.sheet-player .sing-ribbon .sing-empty,
+.sing-current small {
+  font-size: 13px;
+  color: var(--sub);
+  letter-spacing: normal;
+  font-weight: 400;
+}
+.sing-current small {
+  color: var(--gold);
+  white-space: nowrap;
+}
+.sing-active {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sheet-player .sing-ribbon .sing-next {
+  max-width: 40%;
+  flex-shrink: 2;
+}
+.sing-next span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet-player .sing-ribbon button:hover {
+  color: var(--gold);
+}
+.sing-settings {
+  width: min(520px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  margin: auto;
+  background: var(--surface);
+  padding: 0;
+  border: 1px solid #404045;
+  color: var(--text);
+  border-radius: 16px;
+}
+.sing-settings::backdrop {
+  background: #000a;
+}
+@media screen and (max-width: 760px) {
+  .sheet-player:not(.focus) .controls:has(.sing-ribbon) {
+    max-height: max(168px, 29vh);
+  }
+}
+.sing-settings .panel {
+  padding: 22px;
+  border: 0;
+}
+.sing-settings .spread,
+.sing-settings h3 {
+  margin: 0 0 12px;
+}
+.sing-settings .inline {
+  gap: 6px;
+}
+.sing-settings h3 {
+  margin-top: 18px;
+  font-size: 15px;
+}
+.sing-settings .panel p {
+  margin: 10px 0;
+  line-height: 1.65;
+  font-size: 13px;
+  color: var(--sub);
+}
+.sing-settings a,
+.sing-settings strong,
+.sing-settings .panel p[role='alert'] {
+  color: var(--gold);
+}
+.sing-settings textarea,
+.sing-settings input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: 12px;
+  font: inherit;
+  font-size: 14px;
+}
+.sing-settings textarea {
+  border: 1px solid #525255;
+  background: #111113;
+  color: var(--text);
+  border-radius: 8px;
+  padding: 9px;
+  min-height: 108px;
+  resize: vertical;
+}
+@media screen {
+  .lyric-word:hover .lyric-bg {
+    fill: #fff0cf;
+  }
+  .lyric-now .lyric-bg {
+    fill: #ffca5c;
+  }
+  .lyric-now text {
+    font-weight: 700;
+  }
+}
+@media screen and (max-width: 760px) {
+  .sing-ribbon {
+    gap: 8px;
+    padding-top: 6px;
+  }
+  .sheet-player .sing-ribbon .sing-next {
+    display: none;
+  }
+  .sheet-player .sing-ribbon .sing-current {
+    font-size: 15px;
+    flex-wrap: wrap;
+    gap: 1px 7px;
+  }
+  .sing-current small {
+    font-size: 11px;
+  }
+  .sheet-player .sing-ribbon .sing-open {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .sing-settings .panel {
+    padding: 14px;
+  }
+  .sing-settings .panel .inline {
+    margin: 0;
+  }
+}
+@media print {
+  .sing-ribbon,
+  .sing-settings {
+    display: none !important;
+  }
+}

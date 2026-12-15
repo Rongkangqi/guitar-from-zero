@@ -2,10 +2,12 @@ import { memo, useCallback, useLayoutEffect, useRef, useState, type KeyboardEven
 import { bars, chordNotes, describe, shapes, type Score, type Step } from './music.ts'
 import { playNotes } from './audio.ts'
 import type { Edition } from './fingerstyle.ts'
+import type { Cue } from './lyrics.ts'
 
 type PaperProps = {
   music: Score
   sheet: Edition
+  cues?: Cue[]
   first: number
   end: number
   range: number[]
@@ -356,6 +358,84 @@ const Measure = memo(function Measure({
   )
 })
 
+type RowProps = {
+  cues: Cue[]
+  start: number
+  bar: number
+  prefix: number
+  width: number
+  total: number
+  now: number
+  locked: boolean
+  seek: (at: number) => void
+}
+function WordRow({ cues, start, bar, prefix, width, total, now, locked, seek }: RowProps) {
+  const space = total - prefix - 6
+  const items = cues.map((c) => {
+    const delta = c.at - start
+    const target = prefix + Math.floor(delta / bar) * width + 25 + ((delta % bar) * (width - 31)) / bar
+    const latin = /^[a-z]/i.test(c.word)
+    const size = latin ? Math.min(88, c.word.length * 8.6 + 4) : Math.min(84, [...c.word].length * 17 + 1)
+    return { c, target, x: target, w: size, latin }
+  })
+  // Leave breathing room between adjacent syllables, respecting both margins
+  // even when the score has a run of sixteenths or long English words.
+  const scale = Math.min(1, space / items.reduce((s, v) => s + v.w + 1, 0))
+  let left = prefix + 2
+  for (const v of items) {
+    v.w *= scale
+    v.x = Math.max(v.x, left + v.w / 2)
+    left = v.x + v.w / 2 + scale
+  }
+  let right = total - 3
+  for (const v of [...items].reverse()) {
+    v.x = Math.min(v.x, right - v.w / 2)
+    right = v.x - v.w / 2 - scale
+  }
+  return (
+    <g className="lyric-row">
+      {items.map(({ x, w, c, latin }, i) => {
+        const next = items[i + 1]
+        const lineEnd = Math.min(
+          next ? next.x - next.w / 2 - 4 : total - 4,
+          x + ((c.until - c.at) * (width - 31)) / bar - 9,
+        )
+        const active = c.at <= now && c.until > now
+        return (
+          <g
+            key={c.at}
+            data-lyric-at={c.at}
+            className={active ? 'lyric-word lyric-now' : 'lyric-word'}
+            {...action('跳到「' + c.word + '」', () => seek(c.at), locked)}
+          >
+            <rect
+              className="lyric-bg"
+              x={x - w / 2}
+              y="-16"
+              width={w}
+              rx="3"
+              height="22"
+              fill="transparent"
+            />
+            <text
+              x={x}
+              y="0"
+              fontSize={latin ? 16 : 17}
+              textLength={Math.max(1, w - (latin ? 4 : 1))}
+              lengthAdjust="spacingAndGlyphs"
+            >
+              {c.word}
+            </text>
+            {c.until - c.at > 4 && lineEnd > x + w / 2 + 8 && (
+              <path d={`M${x + w / 2 + 3} -1H${lineEnd}`} stroke="currentColor" strokeWidth="1" />
+            )}
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
 export function Paper(props: PaperProps) {
   const { music, sheet, first, end, printing, focus, digits, fingers } = props
   // Only the old and new cursor measures need to repaint on an audio tick.
@@ -409,6 +489,7 @@ export function Paper(props: PaperProps) {
           <span>
             最上方是 1 弦　数字为品位，0 为空弦　同列一起拨{mixed ? '　× 按上方和弦拨该弦' : ''}
             {fingers ? '　p 拇指　i 食指　m 中指　a 无名指' : ''}
+            {!!props.cues?.length && '　歌词后的横线表示拖长'}
           </span>
           {sheet.capo > 0 && <span>谱中品位从变调夹起算 · 示范不夹</span>}
         </div>
@@ -418,6 +499,9 @@ export function Paper(props: PaperProps) {
         const n = Math.min(columns, end - start)
         const prefix = start === 0 ? 67 : 36
         const full = prefix + n * barWidth
+        const span = music.beats * 4
+        const firstTick = (start + sheet.offset) * span
+        const words = props.cues?.filter((c) => c.at >= firstTick && c.at < firstTick + n * span) ?? []
         const last = start + n === music.measures
         const section =
           sheet.entry && sheet.entry > 0
@@ -432,7 +516,7 @@ export function Paper(props: PaperProps) {
           <svg
             key={start}
             className="paper-line"
-            viewBox={`0 0 ${prefix + columns * barWidth + 6} ${height + extra}`}
+            viewBox={`0 0 ${prefix + columns * barWidth + 6} ${height + extra + (words.length ? 29 : 0)}`}
             aria-label={`第 ${start + sheet.offset + 1} 至 ${start + n + sheet.offset} 小节`}
           >
             {section && (
@@ -476,6 +560,21 @@ export function Paper(props: PaperProps) {
                   />
                 </g>
               ))}
+              {!!words.length && (
+                <g transform={`translate(0 ${height + 12})`}>
+                  <WordRow
+                    cues={words}
+                    start={firstTick}
+                    bar={span}
+                    prefix={prefix}
+                    width={barWidth}
+                    total={full}
+                    now={sheet.offset * span + (props.pos * 4) / music.division}
+                    locked={props.locked}
+                    seek={(at) => seek(Math.floor(((at - sheet.offset * span) * music.division) / 4))}
+                  />
+                </g>
+              )}
             </g>
           </svg>
         )
