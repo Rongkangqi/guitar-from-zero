@@ -117,6 +117,7 @@ function Trainer({ day }: { day: string }) {
         } else setPhase('rate')
       },
       offset.current,
+      demo,
     )
     const hide = () => {
       if (document.hidden) setPhase('paused')

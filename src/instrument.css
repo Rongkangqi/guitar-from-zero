@@ -1,0 +1,135 @@
+.instrument {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.instrument label {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+}
+.instrument label svg {
+  position: absolute;
+  left: 10px;
+  color: var(--gold);
+  pointer-events: none;
+}
+.instrument label select,
+.player .controls .instrument select {
+  font-size: 14px;
+  padding: 6px 5px 6px 31px;
+  min-height: 40px;
+  width: 119px;
+  background: #24221e;
+  border-color: #54452d;
+}
+.instrument select:hover {
+  border-color: #a07a41;
+}
+.head-right .instrument select {
+  min-height: 36px;
+  border-radius: 20px;
+  background: #1b1b1d;
+  color: var(--text);
+  border-color: var(--border);
+}
+.instrument .retry-bank {
+  min-height: 32px;
+  color: var(--gold);
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.head-right .retry-bank span {
+  display: none;
+}
+.bank-loading {
+  animation: bankspin 0.85s linear infinite;
+}
+@keyframes bankspin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bank-loading {
+    animation: none;
+  }
+}
+#root:has(.player) header .instrument {
+  display: none;
+}
+@media (max-width: 1140px) {
+  header:has(.instrument) .wrap {
+    gap: 14px;
+  }
+  header:has(.instrument) nav,
+  .head-right:has(.instrument) {
+    gap: 14px;
+  }
+  header:has(.instrument) .brand span {
+    display: none;
+  }
+}
+@media (max-width: 890px) {
+  header:has(.instrument) .my {
+    font-size: 0;
+    gap: 0;
+    padding: 8px;
+  }
+  .head-right:has(.instrument) {
+    gap: 7px;
+  }
+  header:has(.instrument) nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .instrument label select,
+  .player .controls .instrument select {
+    font-size: 13px;
+    min-height: 34px;
+    width: 105px;
+    padding-left: 25px;
+    padding-right: 2px;
+  }
+  .instrument label svg {
+    left: 6px;
+    width: 15px;
+  }
+  .head-right .instrument select {
+    width: 102px;
+  }
+  .head-right:has(.instrument) {
+    gap: 5px;
+  }
+}
+@media (max-width: 400px) {
+  header:has(.instrument) .wrap {
+    width: 95%;
+    gap: 3px;
+  }
+  .head-right:has(.instrument) {
+    gap: 2px;
+  }
+  .head-right:has(.instrument) .icon {
+    padding: 4px;
+    width: 30px;
+    min-width: 0;
+  }
+  .head-right .instrument select {
+    width: 86px;
+    padding-left: 4px;
+    font-size: 12px;
+  }
+  .head-right .instrument label svg {
+    display: none;
+  }
+  .head-right .instrument {
+    gap: 1px;
+  }
+  .head-right .instrument .retry-bank {
+    padding: 2px;
+  }
+}

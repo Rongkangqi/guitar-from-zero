@@ -1,4 +1,12 @@
 import { frequency, midiOf, type Position, type Step } from './music.ts'
+import {
+  currentBank,
+  instrumentReady,
+  instrumentState,
+  preloadInstrument,
+  regionFor,
+  sampleSeconds,
+} from './instruments.ts'
 
 let context: AudioContext
 const samples = new Map<number, AudioBuffer>()
@@ -10,7 +18,7 @@ export function audio() {
 
 // Plucked string model: the pick position weights each partial. The high
 // harmonics ring out faster, leaving the fundamental and the soundboard.
-function guitar(midi: number) {
+function fallbackGuitar(midi: number) {
   const ctx = audio()
   if (samples.has(midi)) return samples.get(midi)!
   const rate = ctx.sampleRate
@@ -49,25 +57,66 @@ function guitar(midi: number) {
   return sound
 }
 
-export function pluck(midi: number, at = audio().currentTime, gain = 0.82, duration = 3.6) {
+const queued = new WeakSet<AudioScheduledSourceNode>()
+export function stopNote(node: AudioScheduledSourceNode) {
+  if (!queued.delete(node)) node.stop()
+}
+
+export function pluck(
+  midi: number,
+  at = audio().currentTime,
+  gain = 0.82,
+  duration = 3.6,
+  string?: number,
+  touch: 'normal' | 'soft' | 'finger' | 'strum' = 'normal',
+) {
   const ctx = audio()
   const node = ctx.createBufferSource()
-  node.buffer = guitar(midi)
-  const volume = ctx.createGain()
-  volume.gain.value = gain
-  const end = at + duration
-  volume.gain.setValueAtTime(gain, Math.max(at, end - 0.035))
-  volume.gain.linearRampToValueAtTime(0, end)
-  node.connect(volume).connect(ctx.destination)
-  node.start(at)
-  node.stop(end + 0.01)
+  function start(when: number) {
+    const bank = currentBank()
+    let offset = 0
+    if (bank) {
+      const soft = touch === 'soft' || (bank.name === 'nylon' && touch !== 'strum')
+      const region = regionFor(bank.name, midi, string, soft)
+      node.buffer = bank.buffer
+      node.playbackRate.value = region.rate
+      offset = region.offset
+      // Bound playback in source time too, even when retuning the reference tone.
+      duration = Math.min(duration, (sampleSeconds - 0.045) / region.rate)
+    } else node.buffer = fallbackGuitar(midi)
+    const volume = ctx.createGain()
+    const end = when + Math.max(0.025, duration)
+    volume.gain.setValueAtTime(gain, when)
+    volume.gain.setValueAtTime(gain, Math.max(when, end - 0.045))
+    volume.gain.linearRampToValueAtTime(0, end)
+    node.connect(volume).connect(ctx.destination)
+    if (bank) node.start(when, offset, sampleSeconds - 0.025)
+    else node.start(when)
+    node.stop(end + 0.005)
+  }
+  preloadInstrument()
+  if (!currentBank() && instrumentState().phase === 'loading') {
+    const delay = Math.max(0, at - ctx.currentTime)
+    queued.add(node)
+    void instrumentReady().then(() => {
+      if (queued.delete(node)) start(ctx.currentTime + delay)
+    })
+  } else start(at)
   return node
 }
 export function playNotes(notes: Position[], time = audio().currentTime, up = false, duration = 3.6) {
   const ordered = up ? [...notes].reverse() : notes
   return ordered.map((n, i) => {
-    const delay = notes.length > 2 ? i * 0.015 : 0
-    return pluck(midiOf(n), time + delay, 0.83 / Math.sqrt(notes.length), duration - delay)
+    const strum = notes.length > 2
+    const delay = strum && instrumentState().name !== 'piano' ? i * 0.015 : 0
+    return pluck(
+      midiOf(n),
+      time + delay,
+      0.83 / Math.sqrt(notes.length),
+      duration - delay,
+      n.string,
+      up ? 'soft' : strum ? 'strum' : 'normal',
+    )
   })
 }
 export function tick(strong: boolean, time = audio().currentTime) {
@@ -91,9 +140,11 @@ export function clock(
   display: (i: number) => void,
   finished: () => void,
   start = 0,
+  withInstrument = true,
 ) {
   const ctx = audio()
-  const origin = ctx.currentTime + 0.06 - start * seconds
+  let origin = 0
+  let timer: number | undefined
   let next = start,
     visible = start - 1,
     stopped = false
@@ -120,12 +171,20 @@ export function clock(
       display(index)
     }
   }
-  const timer = window.setInterval(update, 15)
-  update()
+  function begin() {
+    if (stopped) return
+    origin = ctx.currentTime + 0.06 - start * seconds
+    timer = window.setInterval(update, 15)
+    update()
+  }
+  // Start the score, vocals and count-in together after the first bank is
+  // decoded. An in-flight instrument switch keeps the previous bank playing.
+  if (withInstrument && !currentBank()) void instrumentReady().then(begin)
+  else begin()
   return () => {
     stopped = true
     clearInterval(timer)
-    voices.forEach((v) => v.stop())
+    voices.forEach(stopNote)
     voices.clear()
   }
 }
@@ -133,6 +192,27 @@ export function ringTime(steps: Step[], index: number, end: number, seconds: num
   let next = index + 1
   while (next < end && steps[next].label === '-') next++
   return (next - index) * seconds
+}
+
+// Let the strings of a broken chord ring together. A repeated string,
+// a rest or a chord change damps it before the next attack.
+export function arpeggioTime(steps: Step[], index: number, end: number, seconds: number) {
+  const step = steps[index]
+  if (step.notes.length !== 1) return ringTime(steps, index, end, seconds)
+  const note = step.notes[0]
+  let j = index + 1
+  const limit = Math.min(end, index + Math.ceil(1.65 / seconds))
+  while (j < limit) {
+    const next = steps[j]
+    if (
+      next.label === '.' ||
+      next.harmony !== step.harmony ||
+      next.notes.some((n) => n.string === note.string)
+    )
+      break
+    j++
+  }
+  return Math.max((j - index) * seconds, ringTime(steps, index, end, seconds))
 }
 
 // A plucked melody can keep ringing over inner notes. Release a bass note
@@ -167,7 +247,14 @@ export function fingerNotes(
           break
         j++
       }
-      return pluck(midiOf(n), time, top ? 0.82 : n.string >= 4 ? 0.48 : 0.36, (j - i) * seconds)
+      return pluck(
+        midiOf(n),
+        time,
+        top ? 0.82 : n.string >= 4 ? 0.48 : 0.36,
+        (j - i) * seconds,
+        n.string,
+        top ? 'finger' : 'soft',
+      )
     })
 }
 

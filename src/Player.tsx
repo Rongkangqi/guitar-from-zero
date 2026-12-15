@@ -19,9 +19,20 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { bars, describe, midiOf, noteName, type Score, type Position } from './music.ts'
-import { audio, clock, microphone, midiFromHz, playNotes, ringTime, tick, fingerNotes } from './audio.ts'
+import {
+  audio,
+  clock,
+  microphone,
+  midiFromHz,
+  playNotes,
+  ringTime,
+  tick,
+  fingerNotes,
+  arpeggioTime,
+} from './audio.ts'
 import { Board, ChordGuide, formatTime, MicButton, pad, Speed, useMic, useSaved } from './common.tsx'
 import { Paper } from './Paper.tsx'
+import { InstrumentSelect } from './InstrumentSelect.tsx'
 import { SingRibbon, type Singing } from './Singing.tsx'
 import type { Edition } from './fingerstyle.ts'
 
@@ -232,6 +243,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
   const [more, setMore] = useState(false)
   const [voice, setVoice] = useState('both')
   const duet = sheet?.mode === '指弹'
+  const noteDuration = sheet?.mode === '分解和弦' ? arpeggioTime : ringTime
   const offset = sheet?.offset ?? 0
   const perBar = beats * division
   const [bpm, setBpm] = useState(music.bpm)
@@ -329,7 +341,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
           voices.push(
             ...(duet
               ? fingerNotes(steps, i, end, seconds, time, voice)
-              : playNotes(s.notes, time, s.up, ringTime(steps, i, end, seconds))),
+              : playNotes(s.notes, time, s.up, noteDuration(steps, i, end, seconds))),
           )
         }
         return voices
@@ -352,6 +364,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
         }
       },
       cursor.current,
+      demo,
     )
     return () => stopAudio.current()
   }, [
@@ -370,6 +383,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
     perBar,
     music.bpm,
     duet,
+    noteDuration,
     voice,
   ])
   const currentBar = Math.floor(pos / perBar)
@@ -498,6 +512,7 @@ export function Player({ music, sheet, singing }: { music: Score; sheet?: Editio
           <RotateCcw size={17} />
         </button>
         <Speed value={bpm} onChange={setBpm} />
+        <InstrumentSelect />
         {sheet && (
           <>
             {!['单音旋律', '原版练习'].includes(sheet.mode) && (

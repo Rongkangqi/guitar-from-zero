@@ -1,5 +1,13 @@
 拾弦 GuitarLab · 曲谱来源
 
+实录音色
+民谣吉他、古典吉他、钢琴使用 Meta Platforms, Inc. 的 Meta Steel Guitar、Meta Nylon Guitar、Meta Piano。
+https://github.com/facebookincubator/Meta-open-sound/tree/514c926efecdb3c7812bf00eedf8e5c8d61dd681/systems/instruments
+电吉他使用 FreePats 的 FSBS Electric Guitar Clean #1，Bridge Small，2026-08-07 版。
+https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html
+四套乐器采样均为 CC0 1.0。拾弦对选用的音样做了裁剪、音高和响度校准、淡出及 MP3 转码。
+https://creativecommons.org/publicdomain/zero/1.0/
+
 歌词与字形
 传统曲集的音节和歌词来自下列 MusicXML 文件，入门练习使用童谣和拾弦练唱词。
 启用歌词后，华语曲目在浏览器中按曲名和歌手查询 LRCLIB，所获歌词由对应权利人享有。

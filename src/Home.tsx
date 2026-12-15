@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { bars, songs } from './music.ts'
 import { lessons, stages } from './course.ts'
-import { audio, clock, playNotes, ringTime } from './audio.ts'
+import { audio, clock, playNotes, arpeggioTime } from './audio.ts'
 import { dayKey, formatTime, pad, Page, Quiz, read, Section } from './common.tsx'
 import { DailyLink } from './Daily.tsx'
 import { SongList } from './LibraryView.tsx'
@@ -36,7 +36,9 @@ function Preview() {
       demo.steps.length,
       (n, time) => {
         const step = demo.steps[n]
-        return playNotes(step.notes, time, false, ringTime(demo.steps, n, demo.steps.length, seconds))
+        const bar = demo.division * demo.beats
+        const end = Math.min(demo.steps.length, (Math.floor(n / bar) + 1) * bar)
+        return playNotes(step.notes, time, false, arpeggioTime(demo.steps, n, end, seconds))
       },
       (i) => {
         seek(i)

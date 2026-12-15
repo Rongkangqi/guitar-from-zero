@@ -23,7 +23,13 @@
 
 12 首入门练习配有童谣或本站编写的练唱词。传统曲集中 299 首从 MusicXML 读取音节和起唱位置，另外 24 份原谱没有歌词。华语练习谱保留原始小节时间和人声旋律位置。启用歌词后，浏览器打开华语曲目时会把曲名和歌手发给 [LRCLIB](https://lrclib.net/docs) 检索歌词，使用 [opencc-js](https://github.com/nk2028/opencc-js) 提供简体显示。歌词匹配结果只在当前页面会话中缓存。网络、曲名、版本都可能影响匹配，自动对字为估算。自填内容只保存在当前浏览器，不上传。
 - 练习室提供调音器、节拍与跟拍测试、40 种和弦指法、互动指板、随机练耳和自编伴奏。
-- 使用 Web Audio 合成拨弦声和检测单音音高。麦克风输入在浏览器内处理。听音跟练只核对音高，同音异弦时无法区分实际品位。录音需要在重录或离开页面前自行下载。
+- 示范音使用实录采样，首次使用默认为民谣吉他，可切换到古典吉他、清音电吉他或钢琴。网站在当前浏览器保存选择。麦克风输入在浏览器内处理，听音跟练只核对音高。录音需要在重录或离开页面前自行下载。
+
+### 音源
+
+民谣吉他、古典吉他和立式钢琴选自 [Meta Open Sound](https://github.com/facebookincubator/Meta-open-sound/tree/main/systems/instruments)，电吉他来自 [FreePats FSBS Clean #1](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html)。选用的乐器采样均为 CC0。吉他按弦位和音高选择录音，民谣与古典吉他还区分轻拨和常规弹奏。相邻品位在播放时变调。每次仅加载选中的音色，加载失败时暂用合成音，可在音色菜单旁重试。
+
+音源随仓库发布。若要重新生成，使用 Python 3.10+、requests、numpy、scipy、FFmpeg 和支持 7z 的 bsdtar（命令名 tar），运行 `python scripts/build_instruments.py ../instrument-source`。脚本将原始素材保存在指定缓存目录内，校准音高、统一起音与响度，写入 `public/sounds/` 和 `src/banks.json`。
 - 学习进度、练习时间、速度偏好、伴奏和弦与收藏用 localStorage 保存。更换设备或清除本地数据后需重新记录。
 
 ## 曲库来源

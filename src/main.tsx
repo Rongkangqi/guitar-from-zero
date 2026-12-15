@@ -7,12 +7,14 @@ import { Song, Songs } from './LibraryView.tsx'
 import { dayKey, Page, read, save, useSaved } from './common.tsx'
 import { Home, Lesson, Progress, Stage, StageCards, Theory } from './Home.tsx'
 import { Studio, tools } from './Tools.tsx'
+import { InstrumentSelect } from './InstrumentSelect.tsx'
 import './style.css'
 import './practice.css'
 import './responsive.css'
 import './library.css'
 import './paper.css'
 import './singing.css'
+import './instrument.css'
 
 const links = [
   ['', '首页'],
@@ -120,6 +122,7 @@ function Header({ section }: { section: string }) {
           ))}
         </nav>
         <div className="head-right">
+          {['', 'studio', 'theory'].includes(section) && <InstrumentSelect />}
           <button
             className="icon"
             aria-label="搜索"

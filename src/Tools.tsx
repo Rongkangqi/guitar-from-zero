@@ -34,7 +34,7 @@ import {
   tuning,
   type Position,
 } from './music.ts'
-import { audio, clock, midiFromHz, playNotes, pluck, tick } from './audio.ts'
+import { audio, clock, midiFromHz, playNotes, pluck, tick, stopNote } from './audio.ts'
 import { Board, ChordGuide, MicButton, Page, Speed, useMic, useSaved } from './common.tsx'
 import { Player } from './Player.tsx'
 
@@ -118,8 +118,8 @@ function Tuner() {
             aria-pressed={index === i}
             onClick={() => {
               setSelected(i)
-              const ref = pluck(m)
-              ref.playbackRate.value = tone
+              const ref = pluck(m, undefined, undefined, undefined, 6 - i)
+              ref.detune.value = 1200 * Math.log2(tone)
             }}
           >
             {noteName(m)}
@@ -161,6 +161,8 @@ function Metronome() {
         if (i % division === 0) lastBeat.current = audio().currentTime
       },
       () => {},
+      0,
+      false,
     )
   }, [on, tempo, beats, division])
   function tap() {
@@ -302,7 +304,7 @@ function Dictionary() {
                 aria-pressed={picked?.string === p.string && picked.fret === p.fret}
                 onClick={() => {
                   pick(p)
-                  pluck(midiOf(p))
+                  pluck(midiOf(p), undefined, undefined, undefined, p.string)
                 }}
               >
                 {p.string} 弦 · {noteName(midiOf(p))}
@@ -433,7 +435,7 @@ function Ear() {
   const active = useRef<AudioBufferSourceNode[]>([])
   const options: Record<string, number[]> = earSets[mode]
   function silence() {
-    active.current.forEach((v) => v.stop())
+    active.current.forEach(stopNote)
     active.current = []
   }
   useEffect(() => silence, [])

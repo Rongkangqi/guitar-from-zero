@@ -208,7 +208,7 @@ export function Board({
                   aria-label={describe(pos) + ' ' + noteName(midiOf(pos))}
                   title={describe(pos) + ' ' + noteName(midiOf(pos))}
                   onClick={() => {
-                    pluck(midiOf(pos))
+                    pluck(midiOf(pos), undefined, undefined, undefined, pos.string)
                     onPick?.(pos)
                   }}
                 >
