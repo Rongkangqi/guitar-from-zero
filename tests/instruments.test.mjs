@@ -3,11 +3,20 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { arpeggioTime } from '../src/audio.ts'
 import { score, tuning } from '../src/music.ts'
-import { defaultInstrument, instruments, regionFor, sampleSeconds } from '../src/instruments.ts'
+import { defaultInstrument, instruments, preferredInstrument, regionFor, sampleSeconds } from '../src/instruments.ts'
 import data from '../src/banks.json' with { type: 'json' }
 
-test('steel is the initial instrument and MP3 regions fit the manifest', () => {
-  assert.equal(defaultInstrument, 'steel')
+test('nylon replaces the old automatic steel default and explicit choices persist', () => {
+  assert.equal(defaultInstrument, 'nylon')
+  assert.equal(preferredInstrument(null, null), 'nylon')
+  assert.equal(preferredInstrument(null, 'steel'), 'nylon')
+  assert.equal(preferredInstrument(null, 'electric'), 'electric')
+  assert.equal(preferredInstrument(null, 'piano'), 'piano')
+  assert.equal(preferredInstrument('steel', 'steel'), 'steel')
+  assert.equal(preferredInstrument('nylon', 'electric'), 'nylon')
+  assert.equal(preferredInstrument('invalid', null), 'nylon')
+})
+test('MP3 regions fit the manifest', () => {
   assert.deepEqual(instruments, ['steel', 'nylon', 'electric', 'piano'])
   for (const name of instruments) {
     const bytes = readFileSync(new URL(`../public/sounds/${name}-1.mp3`, import.meta.url))

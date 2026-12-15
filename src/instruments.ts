@@ -7,21 +7,25 @@ export const namesByInstrument = {
   piano: '钢琴',
 } as const
 export type Instrument = keyof typeof namesByInstrument
-export const defaultInstrument: Instrument = 'steel'
+export const defaultInstrument: Instrument = 'nylon'
 export const instruments = Object.keys(namesByInstrument) as Instrument[]
 export const sampleSeconds = manifest.seconds
-const preference = 'shixian.instrument'
+const preference = 'shixian.instrument.choice'
 type InstrumentState = { name: Instrument; phase: 'idle' | 'loading' | 'ready' | 'fallback'; quick?: boolean }
 type Bank = { name: Instrument; buffer: AudioBuffer; quick: boolean; seconds: number }
 
+export function preferredInstrument(choice: string | null, legacy: string | null): Instrument {
+  // Older versions saved steel on preload, even when the user never picked it.
+  const value = choice ?? (legacy === 'steel' ? null : legacy)
+  return instruments.find((name) => name === value) ?? defaultInstrument
+}
+
 function initial(): Instrument {
   try {
-    const value = localStorage.getItem(preference) as Instrument
-    if (instruments.includes(value)) return value
+    return preferredInstrument(localStorage.getItem(preference), localStorage.getItem('shixian.instrument'))
   } catch {
-    /* Private browsing or no storage. */
+    return defaultInstrument
   }
-  return defaultInstrument
 }
 
 let state: InstrumentState = { name: initial(), phase: 'idle' }
@@ -81,10 +85,12 @@ async function decode(name: Instrument, controller: AbortController, quick: bool
 export function chooseInstrument(name: Instrument) {
   if (!instruments.includes(name)) return
   if (name === state.name && (state.phase === 'loading' || state.phase === 'ready')) return
-  try {
-    localStorage.setItem(preference, name)
-  } catch {
-    /* Session only. */
+  if (name !== state.name) {
+    try {
+      localStorage.setItem(preference, name)
+    } catch {
+      /* Session only. */
+    }
   }
   request?.abort()
   request = undefined
